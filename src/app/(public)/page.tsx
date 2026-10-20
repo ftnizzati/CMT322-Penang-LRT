@@ -20,7 +20,7 @@ export default async function Home() {
       <div className="mt-10 grid gap-8 lg:grid-cols-3">
         <section className="lg:col-span-2">
           <SectionHeader title="Latest announcements" href="/announcements" />
-          <div className="space-y-3">
+          <div className="grid gap-4 md:grid-cols-2">
             {announcements.slice(0, 3).map((a) => (
               <AnnouncementCard key={a.id} item={a} />
             ))}
@@ -35,3 +35,4 @@ export default async function Home() {
     </>
   );
 }
+
