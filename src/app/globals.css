@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
+
 @theme inline {
+  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -19,11 +22,16 @@
   --color-navy: var(--primary);
   --color-teal: var(--secondary);
   --color-warn: var(--warning);
+  --color-warn-foreground: var(--warning-foreground);
   --color-danger: var(--danger);
+  --color-grey: var(--grey);
+  --color-black: var(--black);
+  --color-destructive: var(--destructive);
 }
 
 :root {
   color-scheme: light;
+  --grey:#f5f7f9;
   --background: #f6f8fb;
   --foreground: #172638;
   --card: #ffffff;
@@ -32,15 +40,19 @@
   --primary-foreground: #ffffff;
   --secondary: #0f777b;
   --secondary-foreground: #ffffff;
-  --accent: #e8f3f4;
+  --accent: #eef7f6;
   --accent-foreground: #174b50;
   --muted: #eef2f6;
   --muted-foreground: #526173;
   --warning: #f59e0b;
+  --warning-foreground: #4C2905;
   --danger: #dc2626;
+  --destructive: #d42325;
+  --destructive-foreground: #fcfcfc;
   --border: #e4e9ef;
   --input: #d2dbe5;
   --ring: #0f777b;
+  --black: #000000;
   --site-radius-sm: 0.375rem;
   --site-radius-md: 0.625rem;
   --site-radius-lg: 0.875rem;
@@ -156,5 +168,23 @@ main > .mt-10.grid > section:last-child > ul > li > p:first-child {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-lg
+      border border-transparent px-4 text-sm font-medium
+      whitespace-nowrap transition-colors;
+  }
+
+  .btn-primary {
+    @apply bg-navy text-white hover:bg-navy/80;
+  }
+
+  .btn-outline {
+    @apply border border-border bg-background
+      hover:bg-muted hover:text-foreground
+      aria-expanded:bg-muted aria-expanded:text-foreground;
   }
 }
