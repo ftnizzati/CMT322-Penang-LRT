@@ -1,5 +1,5 @@
 "use client";
-import { Globe, Mail, Phone } from 'lucide-react'
+import { Globe, Mail, Phone } from "lucide-react";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -54,9 +54,23 @@ const links = [
 export default function Navbar() {
   const pathname = usePathname();
 
+  // Highlight the section on nested routes too (e.g. /announcements/an1).
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+
+  const linkClass = (href: string) =>
+    `rounded-md px-3 py-2 text-sm ${
+      isActive(href)
+        ? "bg-teal/10 font-medium text-teal"
+        : "text-muted-foreground hover:text-navy"
+    }`;
+
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
+      <nav
+        aria-label="Main"
+        className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 md:px-6 md:py-5"
+      >
         <Link href="/" className="font-bold text-navy">
           Mutiara Line
         </Link>
@@ -66,11 +80,8 @@ export default function Navbar() {
             <li key={l.href}>
               <Link
                 href={l.href}
-                className={`rounded-md px-3 py-2 text-sm ${
-                  pathname === l.href
-                    ? "bg-teal/10 font-medium text-teal"
-                    : "text-gray-600 hover:text-navy"
-                }`}
+                aria-current={isActive(l.href) ? "page" : undefined}
+                className={linkClass(l.href)}
               >
                 {l.label}
               </Link>
@@ -79,12 +90,34 @@ export default function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2">
-          <Link href="/login" className="text-sm text-gray-700">Log in</Link>
-          <Link href="/register" className="rounded-md bg-navy px-3 py-2 text-sm text-white">
+          <Link href="/login" className="text-sm text-foreground">
+            Log in
+          </Link>
+          <Link
+            href="/register"
+            className="rounded-md bg-navy px-3 py-2 text-sm text-primary-foreground"
+          >
             Register
           </Link>
         </div>
       </nav>
+
+      {/* Phones: the desktop list is hidden, so show the same links as a scrollable row. */}
+      <div className="mx-auto max-w-7xl overflow-x-auto px-4 pb-2 md:hidden">
+        <ul className="flex gap-1 whitespace-nowrap">
+          {links.map((l) => (
+            <li key={l.href}>
+              <Link
+                href={l.href}
+                aria-current={isActive(l.href) ? "page" : undefined}
+                className={linkClass(l.href)}
+              >
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </header>
   );
 }
