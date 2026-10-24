@@ -78,12 +78,13 @@ export type Zone = {
   announcementIds: string[];
 };
 
+export type UserRole = "community" | "staff" | "admin";
 export type User = {
   id: string;
   name: string;
   email: string;
   passwordHash: string;
-  role: "community" | "staff" | "admin";
+  role: UserRole;
   phone?: string;
   area: string;
   active: boolean;

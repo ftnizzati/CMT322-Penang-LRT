@@ -1,8 +1,10 @@
 "use client";
-import { Globe, Mail, Phone } from "lucide-react";
+import { Globe, Mail, Phone } from 'lucide-react'
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/features/auth/AuthContext";
+import Image from "next/image";
 
 export function SampleBanner() {
   return (
@@ -53,6 +55,7 @@ const links = [
 
 export default function Navbar() {
   const pathname = usePathname();
+  const { currentUser, logout } = useAuth();
 
   // Highlight the section on nested routes too (e.g. /announcements/an1).
   const isActive = (href: string) =>
@@ -71,8 +74,17 @@ export default function Navbar() {
         aria-label="Main"
         className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 md:px-6 md:py-5"
       >
-        <Link href="/" className="font-bold text-navy">
-          Mutiara Line
+        <Link
+          href="/"
+          className="flex items-center gap-2 font-bold text-navy"
+        >
+          <img
+            src="https://www.mymrt.com.my/wp-content/uploads/2017/09/mrt_icon_LogoMRTCorp.png"
+            alt="MRT Corp"
+            width={32}
+            height={32}
+            className="h-8 w-auto"
+          />
         </Link>
 
         <ul className="hidden gap-1 md:flex">
@@ -90,15 +102,25 @@ export default function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2">
-          <Link href="/login" className="text-sm text-foreground">
-            Log in
-          </Link>
-          <Link
-            href="/register"
-            className="rounded-md bg-navy px-3 py-2 text-sm text-primary-foreground"
-          >
-            Register
-          </Link>
+          {currentUser ? (
+            <>
+              <span className="hidden text-sm text-gray-700 sm:inline">{currentUser.name}</span>
+              <button
+                type="button"
+                onClick={logout}
+                className="rounded-md border border-border px-3 py-2 text-sm text-gray-700 hover:bg-muted"
+              >
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="text-sm text-gray-700">Log in</Link>
+              <Link href="/register" className="rounded-md bg-navy px-3 py-2 text-sm text-white">
+                Register
+              </Link>
+            </>
+          )}
         </div>
       </nav>
 
