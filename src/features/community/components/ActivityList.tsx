@@ -1,59 +1,65 @@
-import { Activity } from "@/types";
-import { formatRange } from "@/lib/format";
-import { Clock } from "lucide-react";
 
-type ActivityStatus = "Ongoing" | "Upcoming" | "Completed";
+import type { Activity } from "@/types";
+import { formatRange } from "@/lib/format";
 
 const badgeStyle: Record<Activity["status"], string> = {
-  "Ongoing": "bg-amber-100 text-amber-800",
-  "Upcoming": "bg-teal/10 text-teal",
-  "Completed": "bg-gray-100 text-gray-700",
+  Ongoing: "bg-status-ongoing-bg text-status-ongoing-fg",
+  Upcoming: "bg-status-upcoming-bg text-status-upcoming-fg",
+  Completed: "bg-status-completed-bg text-status-completed-fg",
 };
 
-export default function ActivityList({ items }: { items: Activity[] }) {
+export default function ActivityList({
+  items,
+  emptyMessage = "No upcoming activities.",
+}: {
+  items: Activity[];
+  emptyMessage?: string;
+}) {
   if (items.length === 0) {
-    return <p className="text-sm text-gray-500">No upcoming activities.</p>;
+    return <p className="text-sm text-muted-foreground">{emptyMessage}</p>;
   }
 
-  const today = new Date().toISOString().slice(0, 10);
-
-  const getActivityStatus = (startDate: string, endDate: string): ActivityStatus => {
-    if (today > endDate) return "Completed";
-    if (today < startDate) return "Upcoming";
-    return "Ongoing";
-  };
+  const groups = [
+    {
+      status: "Ongoing" as const,
+      activities: items.filter((a) => a.status === "Ongoing"),
+    },
+    {
+      status: "Upcoming" as const,
+      activities: items.filter((a) => a.status === "Upcoming"),
+    },
+  ].filter((group) => group.activities.length > 0);
 
   return (
-    <ul className="rounded-xl border border-border bg-card shadow-xs p-5">
-      {items
-        .filter((a) => getActivityStatus(a.startDate, a.endDate) !== "Completed")
-        .sort(
-          (a, b) =>
-            new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
-        )
-        
-        .map((a) => (
-          
-          
-        <li key={a.id} className="flex min-w-0 gap-3 p-4">
-          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-            <Clock className="size-4 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
-          </span>
-          
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <div className="flex items-center gap-2">
-              <p className="font-semibold text-gray-900 text-sm">{a.title}</p>
-              
-              <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${badgeStyle[a.status]}`}>
-                {a.status}
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {formatRange(a.startDate, a.endDate)} . {a.timeWindow}
-            </p>
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+      {groups.map((group) => (
+        <section key={group.status}>
+          <div className="flex items-center gap-2 border-b border-border px-5 py-3">
+            <span
+              className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${badgeStyle[group.status]}`}
+            >
+              {group.status}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {group.activities.length}{" "}
+              {group.activities.length === 1 ? "activity" : "activities"}
+            </span>
           </div>
-        </li>
+
+          <ul className="divide-y divide-border px-5">
+            {group.activities.map((a) => (
+              <li key={a.id} className="flex min-w-0 flex-col gap-1 py-4">
+                <p className="text-base font-semibold text-foreground">
+                  {a.title}
+                </p>
+                <p className="text-sm font-normal text-muted-foreground">
+                  {formatRange(a.startDate, a.endDate)} · {a.timeWindow}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
   );
 }
