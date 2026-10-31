@@ -72,18 +72,18 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 md:px-6 md:py-5"
+        className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 md:px-6 md:py-4"
       >
         <Link
           href="/"
           className="flex items-center gap-2 font-bold text-navy"
         >
           <img
-            src="https://www.mymrt.com.my/wp-content/uploads/2017/09/mrt_icon_LogoMRTCorp.png"
-            alt="MRT Corp"
-            width={32}
-            height={32}
-            className="h-8 w-auto"
+            src="/images/logo.png"
+            alt="Mutiara Line logo"
+            width={150}
+            height={60}
+            className="h-16 w-auto"
           />
         </Link>
 

@@ -24,16 +24,15 @@ export default function HomeDashboard({
 }) {
   const [area, setArea] = useState("all");
 
-  // Items without an area are project-wide, so they show under every filter.
+  // Filter items by area. If the selected area is "all", all items are included.
   const inArea = (item: { area?: string }) =>
     area === "all" || !item.area || item.area === area;
 
   const scope = area === "all" ? "any area" : area;
 
-  // 1. Filter urgent notices based on selected area
   const visibleNotices = urgentNotices.filter(inArea);
 
-  // 2. Filter out urgent announcements from the main grid to prevent duplication
+  
   const nonUrgentAnnouncements = announcements.filter(
     (item) => !item.urgent && inArea(item)
   );
@@ -48,18 +47,13 @@ export default function HomeDashboard({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Hero Section */}
-      <Hero map={<ClosureMap closures={closures} selectedArea={area} onSelectArea={setArea} />} />
+      <Hero />
 
-      {/* Urgent Alerts Section */}
-      {visibleNotices.length > 0 && (
-        <HomeAlerts
-          area={area}
-          notices={visibleNotices}
-        />
-      )}
+        {visibleNotices.length > 0 && <HomeAlerts area={area} notices={visibleNotices} />}
+      {/*<div className="flex flex-col gap-6">
+        <ClosureMap closures={closures} selectedArea={area} onSelectArea={setArea} />
+      </div>*/}
 
-      {/* Main Content Grid with Integrated Filter Header */}
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -92,41 +86,42 @@ export default function HomeDashboard({
           )}
         </div>
 
-        <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr]">
-          {/* Latest Announcements */}
-          <section aria-labelledby="latest-heading" className="flex flex-col">
-            <SectionHeader
-              title="Latest announcements"
-              href="/announcements"
-              linkLabel="All announcements"
-            />
-            {visibleAnnouncements.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No standard announcements for {scope}.
-              </p>
-            ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {visibleAnnouncements.map((a) => (
-                  <AnnouncementCard key={a.id} item={a} />
-                ))}
-              </div>
-            )}
-          </section>
+        <div className="grid gap-10">
+        {/* Latest announcements */}
+        <div className="flex flex-col">
+          <SectionHeader
+            title="Latest announcements"
+            href="/announcements"
+            linkLabel="All announcements"
+          />
 
-          {/* Upcoming Activities */}
-          <section className="flex flex-col">
-            <SectionHeader
-              title="Upcoming activities"
-              href="/schedule"
-              linkLabel="Full schedule"
-            />
-            <ActivityList
-              items={visibleActivities}
-              emptyMessage={`No ongoing or upcoming activities for ${scope}.`}
-            />
-          </section>
+          {visibleAnnouncements.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No standard announcements for {scope}.
+            </p>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {visibleAnnouncements.map((a) => (
+                <AnnouncementCard key={a.id} item={a} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Upcoming activities */}
+        <div className="flex flex-col">
+          <SectionHeader
+            title="Upcoming activities"
+            href="/schedule"
+            linkLabel="Full schedule"
+          />
+
+          <ActivityList
+            items={visibleActivities}
+            emptyMessage={`No ongoing or upcoming activities for ${scope}.`}
+          />
         </div>
       </div>
-    </div>
-  );
+      </div>
+    </div>);
 }

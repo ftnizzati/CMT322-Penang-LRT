@@ -4,7 +4,7 @@ import {Metadata} from "next";
 
 export const metadata: Metadata = {
   title: "Mutiara Line Community Portal",
-  icons: {icon: "https://www.mymrt.com.my/wp-content/uploads/2017/09/mrt_icon_LogoMRTCorp.png"}
+  icons: {icon: "/images/logo.png"},
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
