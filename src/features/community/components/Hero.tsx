@@ -68,7 +68,7 @@ export default function Hero() {
               className="btn btn-outline h-11 rounded-full border-secondary bg-white/60 px-6 text-primary"
             >
               <MessageSquareText className="size-4" aria-hidden="true" />
-              Submit feedback
+              Submit a complaint
             </Link>
           </div>
         </div>

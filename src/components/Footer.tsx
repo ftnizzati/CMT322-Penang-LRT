@@ -1,7 +1,6 @@
 
 "use client";
 
-import next from "next";
 import Link from "next/link";
 
 const footerSections = [
@@ -17,14 +16,14 @@ const footerSections = [
     title: "Community",
     links: [
       { href: "/forum", label: "Community forum" },
-      { href: "/feedback", label: "Submit feedback" },
-      { href: "/track-submissions", label: "Track submissions" },
+      { href: "/feedback", label: "Submit a complaint" },
+      { href: "/my-feedback", label: "Track complaints" },
     ],
   },
   {
     title: "Account",
     links: [
-      { href: { withNext: "/login", next }, label: "Log in" },
+      { href: "/login", label: "Log in" },
       { href: "/register", label: "Register" },
       { href: "/profile", label: "My profile" },
     ],

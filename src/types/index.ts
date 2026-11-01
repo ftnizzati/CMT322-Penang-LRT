@@ -105,7 +105,7 @@ export type ForumReply = {
 export type ForumPost = {
   id: string;
   title: string;
-  category: string;
+  category: ForumCategory;
   authorId: string;
   authorName: string;
   body: string;
@@ -119,7 +119,7 @@ export type FeedbackStatus = "Received" | "Under Review" | "In Progress" | "Reso
 
 export type FeedbackTimelineEntry = {
   id: string;
-  type: "submitted" | "assigned" | "status" | "response";
+  type: "submitted" | "assigned" | "status" | "response" | "followup";
   at: string;
   by: string;
   status?: FeedbackStatus;
@@ -131,7 +131,7 @@ export type Feedback = {
   userId: string;
   userName: string;
   title: string;
-  category: string;
+  category: FeedbackCategory;
   location: string;
   description: string;
   incidentDate: string;
@@ -140,7 +140,32 @@ export type Feedback = {
   assignedTo?: string;
   unreadByUser: boolean;
   timeline: FeedbackTimelineEntry[];
+  contactEmail?: string;
+  contactPhone?: string;
+  attachments?: FeedbackAttachment[];
 };
+
+// ---- Complaint (Module 3) and forum helper types ----
+export type Role = UserRole;
+export type SessionUser = Omit<User, "passwordHash">;
+export type FeedbackCategory =
+  | "Construction Noise"
+  | "Safety Concern"
+  | "Road Closure"
+  | "Pedestrian Access"
+  | "Business Access"
+  | "Dust & Cleanliness"
+  | "Construction Schedule"
+  | "Other";
+export type FeedbackAttachment = { id: string; name: string; dataUrl: string };
+export type TimelineEvent = FeedbackTimelineEntry;
+export type TimelineEventType = FeedbackTimelineEntry["type"];
+export type ForumCategory =
+  | "Traffic & Routes"
+  | "Local Businesses"
+  | "Noise & Environment"
+  | "Safety"
+  | "General Discussion";
 
 export interface AppState {
   version: number;

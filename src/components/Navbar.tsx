@@ -49,7 +49,7 @@ const links = [
   { href: "/schedule", label: "Schedule" },
   { href: "/map", label: "Map" },
   { href: "/forum", label: "Forum" },
-  { href: "/feedback", label: "Feedback" },
+  { href: "/feedback", label: "Complaints" },
   { href: "/faq", label: "FAQ" },
 ];
 
@@ -59,7 +59,9 @@ export default function Navbar() {
 
   // Highlight the section on nested routes too (e.g. /announcements/an1).
   const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+    href === "/"
+      ? pathname === "/"
+      : pathname === href || pathname.startsWith(`${href}/`) || (href === "/feedback" && pathname.startsWith("/my-feedback"));
 
   const linkClass = (href: string) =>
     `rounded-md px-3 py-2 text-sm ${
@@ -104,6 +106,12 @@ export default function Navbar() {
         <div className="flex items-center gap-2">
           {currentUser ? (
             <>
+              <Link
+                href={currentUser.role === "community" ? "/my-feedback" : "/admin/complaints"}
+                className="hidden text-sm font-medium text-navy hover:underline sm:inline"
+              >
+                {currentUser.role === "community" ? "My complaints" : "Staff console"}
+              </Link>
               <span className="hidden text-sm text-gray-700 sm:inline">{currentUser.name}</span>
               <button
                 type="button"

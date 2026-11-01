@@ -1,3 +1,13 @@
+import type { Metadata } from "next";
+import RequireAuth from "@/features/auth/components/RequireAuth";
+import MyComplaints from "@/features/feedback/components/MyComplaints";
+
+export const metadata: Metadata = { title: "My complaints | Mutiara Line" };
+
 export default function Page() {
-  return <h1 className="text-2xl font-bold text-navy">My- Feedback (coming soon)</h1>;
+  return (
+    <RequireAuth>
+      <MyComplaints />
+    </RequireAuth>
+  );
 }
