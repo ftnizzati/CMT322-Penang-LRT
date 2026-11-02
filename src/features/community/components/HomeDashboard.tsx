@@ -6,8 +6,10 @@ import SectionHeader from "@/components/SectionHeader";
 import Hero from "./Hero";
 import ClosureMap from "./ClosureMap";
 import HomeAlerts from "./HomeAlerts";
-import AnnouncementCard from "./AnnouncementCard";
+import LatestUpdates  from "./LatestUpdates";
 import ActivityList from "./ActivityList";
+import QuickActions from "./QuickActions";
+import StatusSummary from "./StatusSummary";
 
 export default function HomeDashboard({
   closures,
@@ -31,6 +33,7 @@ export default function HomeDashboard({
   const scope = area === "all" ? "any area" : area;
 
   const visibleNotices = urgentNotices.filter(inArea);
+  const visibleClosures = closures.filter((c) => area === "all" || c.area === area);
 
   
   const nonUrgentAnnouncements = announcements.filter(
@@ -49,13 +52,13 @@ export default function HomeDashboard({
     <div className="flex flex-col gap-6">
       <Hero />
 
-        {visibleNotices.length > 0 && <HomeAlerts area={area} notices={visibleNotices} />}
+      <QuickActions />
+
       {/*<div className="flex flex-col gap-6">
         <ClosureMap closures={closures} selectedArea={area} onSelectArea={setArea} />
       </div>*/}
 
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div className="flex flex-wrap items-center gap-3">
             <label htmlFor="area-filter" className="text-sm font-semibold text-foreground">
               Filter announcements & schedule by area:
@@ -85,28 +88,17 @@ export default function HomeDashboard({
             </button>
           )}
         </div>
-
+        <StatusSummary
+          closures={visibleClosures}
+          urgentCount={visibleNotices.length}
+          scope={scope}
+        />
+        {visibleNotices.length > 0 && <HomeAlerts area={area} notices={visibleNotices} />}
         <div className="grid gap-10">
-        {/* Latest announcements */}
-        <div className="flex flex-col">
-          <SectionHeader
-            title="Latest announcements"
-            href="/announcements"
-            linkLabel="All announcements"
-          />
-
-          {visibleAnnouncements.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No standard announcements for {scope}.
-            </p>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {visibleAnnouncements.map((a) => (
-                <AnnouncementCard key={a.id} item={a} />
-              ))}
-            </div>
-          )}
-        </div>
+        <LatestUpdates
+          items={visibleAnnouncements}
+          emptyMessage={`No standard announcements for ${scope}.`}
+        />
 
         {/* Upcoming activities */}
         <div className="flex flex-col">
@@ -121,7 +113,6 @@ export default function HomeDashboard({
             emptyMessage={`No ongoing or upcoming activities for ${scope}.`}
           />
         </div>
-      </div>
-      </div>
+        </div>
     </div>);
 }

@@ -29,8 +29,8 @@ export default function Hero() {
         className="absolute inset-0 bg-linear-to-b from-accent via-accent/85 to-accent/30 md:bg-linear-to-r md:from-accent md:from-30% md:via-accent/70 md:via-45% md:to-transparent md:to-70%"
       />
 
-      <div className="relative mx-auto flex min-h-112 max-w-7xl flex-col justify-center px-4 pb-20 pt-12 md:min-h-136 md:px-6 md:pb-24 md:pt-16">
-        <ul className="absolute right-6 top-6 hidden items-center gap-3 text-sm font-medium text-foreground md:flex">
+      <div className="relative mx-auto flex min-h-112 max-w-7xl flex-col justify-center px-4 pb-20 pt-12 md:min-h-104 md:px-6 md:pb-24 md:pt-16">
+        <ul className="absolute right-6 top-6 hidden items-center gap-3 rounded-full bg-white/80 px-4 py-2 text-sm font-medium text-foreground shadow-sm backdrop-blur md:flex">
           {TAGLINE.map((t, i) => (
             <li key={t} className="flex items-center gap-3">
               {i > 0 && <span aria-hidden="true" className="size-1 rounded-full bg-foreground" />}

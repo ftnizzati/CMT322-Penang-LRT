@@ -16,8 +16,8 @@ const footerSections = [
     title: "Community",
     links: [
       { href: "/forum", label: "Community forum" },
-      { href: "/feedback", label: "Submit a complaint" },
-      { href: "/my-feedback", label: "Track complaints" },
+      { href: "/feedback", label: "Submit feedback" },
+      { href: "/my-feedback", label: "Track submissions" },
     ],
   },
   {
@@ -25,7 +25,6 @@ const footerSections = [
     links: [
       { href: "/login", label: "Log in" },
       { href: "/register", label: "Register" },
-      { href: "/profile", label: "My profile" },
     ],
   },
 ];

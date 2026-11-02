@@ -1,8 +1,6 @@
 const TIME_ZONE = "Asia/Kuala_Lumpur";
 
-// Date-only strings ("2026-10-16") are calendar dates, so they are shown as-is.
-// Full timestamps are shown in Penang time. Pinning the zone keeps server and
-// browser output identical, which avoids hydration mismatches.
+
 function zoneFor(iso: string) {
   return iso.length === 10 ? "UTC" : TIME_ZONE;
 }
@@ -28,4 +26,13 @@ export function formatRange(start: string, end: string) {
 /** Today's date in Penang as "YYYY-MM-DD". */
 export function todayMY() {
   return new Date().toLocaleDateString("en-CA", { timeZone: TIME_ZONE });
+}
+
+
+export function formatDayMonth(iso: string) {
+  const d = new Date(iso);
+  return {
+    day: d.toLocaleDateString("en-GB", { day: "2-digit", timeZone: TIME_ZONE }),
+    month: d.toLocaleDateString("en-GB", { month: "short", timeZone: TIME_ZONE }),
+  };
 }
