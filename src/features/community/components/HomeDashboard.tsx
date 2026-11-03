@@ -43,16 +43,20 @@ export default function HomeDashboard({
   const visibleAnnouncements = nonUrgentAnnouncements.slice(0, 4);
 
   const visibleActivities = activities
-    .filter((a) => a.status !== "Completed")
-    .filter(inArea)
-    .sort((a, b) => a.startDate.localeCompare(b.startDate))
+    .sort((a, b) =>
+      a.status === b.status
+        ? (a.status === "Ongoing"
+            ? a.endDate.localeCompare(b.endDate)
+            : a.startDate.localeCompare(b.startDate))
+        : a.status === "Ongoing" ? -1 : 1
+    )
     .slice(0, 6);
 
   return (
     <div className="flex flex-col gap-6">
       <Hero />
 
-      <QuickActions />
+      {/*<QuickActions />*/}
 
       {/*<div className="flex flex-col gap-6">
         <ClosureMap closures={closures} selectedArea={area} onSelectArea={setArea} />

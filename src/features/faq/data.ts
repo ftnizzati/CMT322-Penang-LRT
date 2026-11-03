@@ -79,7 +79,7 @@ export const FAQS: Faq[] = [
     answer:
       "A temporary walkway or marked crossing should be provided, like the one at Macallum Street. If it is blocked, unlit or too steep for a wheelchair or pram, report it as a complaint with a photo so the team can fix it.",
     keywords: ["pedestrian", "walkway", "wheelchair", "footpath", "accessible", "pram"],
-    link: { href: "/feedback", label: "Report a blocked walkway" },
+    link: { href: "/complaints", label: "Report a blocked walkway" },
   },
   {
     id: "q7",
@@ -88,7 +88,7 @@ export const FAQS: Faq[] = [
     answer:
       "First check the Schedule: night work such as piling is announced with its dates. If the noise is outside the announced hours, or much louder than expected, submit a complaint with the time it started and your address. A project officer will inspect the site.",
     keywords: ["noise", "piling", "drilling", "hours", "sleep", "loud"],
-    link: { href: "/feedback", label: "Submit a noise complaint" },
+    link: { href: "/complaints", label: "Submit a noise complaint" },
   },
   {
     id: "q8",
@@ -97,7 +97,7 @@ export const FAQS: Faq[] = [
     answer:
       "The contractor must damp down work areas, cover loose soil and wash truck wheels before they leave the site. If it is not being done, report the exact spot with a photo so it can be raised with the site manager.",
     keywords: ["dust", "mud", "dirty", "environment", "cleanliness", "debris"],
-    link: { href: "/feedback", label: "Report dust or mud" },
+    link: { href: "/complaints", label: "Report dust or mud" },
   },
   {
     id: "q9",
@@ -123,7 +123,7 @@ export const FAQS: Faq[] = [
     answer:
       "Submit a complaint under Business Access so it is logged and tracked, then call the Community Liaison Office listed below to speak to an officer in person. Keep photos and dates of the disruption.",
     keywords: ["compensation", "loss", "liaison", "sales", "income"],
-    link: { href: "/feedback", label: "Submit a complaint" },
+    link: { href: "/complaints", label: "Submit a complaint" },
   },
   {
     id: "q12",
@@ -132,7 +132,7 @@ export const FAQS: Faq[] = [
     answer:
       "Log in, open Complaints and fill in the form: type of problem, place, date and what happened. Add up to three photos if you can. You get a reference number straight away, such as MUT-2026-1007.",
     keywords: ["feedback", "report", "submit", "form"],
-    link: { href: "/feedback", label: "Go to the complaint form" },
+    link: { href: "/complaints", label: "Go to the complaint form" },
   },
   {
     id: "q13",
@@ -141,7 +141,7 @@ export const FAQS: Faq[] = [
     answer:
       "Open My complaints. Each one shows its stage (Received, Under Review, In Progress or Resolved) and any official reply. You can also type the reference number to jump straight to it.",
     keywords: ["track", "status", "reference number", "response"],
-    link: { href: "/my-feedback", label: "Track my complaints" },
+    link: { href: "/my-complaints", label: "Track my complaints" },
   },
   {
     id: "q14",
@@ -259,6 +259,6 @@ export const SAFETY_CARDS: SafetyCard[] = [
     title: "Report hazards early",
     text: "Loose barriers, unlit walkways, open trenches or large potholes should be reported straight away. Add a photo and the exact spot so it can be fixed faster.",
     tone: "success",
-    link: { href: "/feedback", label: "Submit a complaint" },
+    link: { href: "/complaints", label: "Submit a complaint" },
   },
 ];

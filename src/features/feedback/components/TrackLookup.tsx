@@ -30,7 +30,7 @@ export default function TrackLookup({ defaultReference = "" }: { defaultReferenc
       setError("We could not find one of your complaints with that reference number. Check it and try again.");
       return;
     }
-    router.push(`/my-feedback/${found.ref}`);
+    router.push(`/my-complaints/${found.ref}`);
   }
 
   return (

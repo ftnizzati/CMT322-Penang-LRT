@@ -39,7 +39,7 @@ export default function MyComplaints() {
         title="My complaints"
         description="Follow every complaint you have submitted, read official responses and see what has been done."
         actions={
-          <Link href="/feedback" className="btn btn-primary">
+          <Link href="/complaints" className="btn btn-primary">
             <Plus className="size-4" aria-hidden="true" />
             Submit a complaint
           </Link>
@@ -95,7 +95,7 @@ export default function MyComplaints() {
 
               {mine.length === 0 ? (
                 <Empty title="You have not submitted a complaint yet" body="When you do, it will appear here with its reference number and progress.">
-                  <Link href="/feedback" className="btn btn-primary">
+                  <Link href="/complaints" className="btn btn-primary">
                     Submit a complaint
                   </Link>
                 </Empty>
@@ -105,7 +105,7 @@ export default function MyComplaints() {
                 <ul className="flex flex-col gap-4">
                   {visible.map((item) => (
                     <li key={item.ref}>
-                      <ComplaintCard item={item} href={`/my-feedback/${item.ref}`} />
+                      <ComplaintCard item={item} href={`/my-complaints/${item.ref}`} />
                     </li>
                   ))}
                 </ul>

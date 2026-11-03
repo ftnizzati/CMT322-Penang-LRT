@@ -17,7 +17,7 @@ export default function Page() {
           title="Submit a complaint"
           description="Tell the project management team about a problem caused by the construction works. You will get a reference number so you can follow the response."
           actions={
-            <Link href="/my-feedback" className="btn btn-outline">
+            <Link href="/my-complaints" className="btn btn-outline">
               <ListChecks className="size-4" aria-hidden="true" />
               Track my complaints
             </Link>

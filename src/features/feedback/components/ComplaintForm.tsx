@@ -235,7 +235,7 @@ function SubmittedPanel({
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Link href={`/my-feedback/${reference}`} className="btn btn-primary">
+        <Link href={`/my-complaints/${reference}`} className="btn btn-primary">
           Track this complaint
         </Link>
         <button type="button" onClick={onAnother} className="btn btn-outline">

@@ -28,6 +28,18 @@ export function todayMY() {
   return new Date().toLocaleDateString("en-CA", { timeZone: TIME_ZONE });
 }
 
+/** Whole days from today (Penang) to a "YYYY-MM-DD" date. Negative = in the past. */
+export function daysFromToday(date: string) {
+  const ms = Date.parse(date) - Date.parse(todayMY());
+  return Math.round(ms / 86_400_000);
+}
+
+/** "today", "tomorrow" or "in 5 days" */
+export function inDays(n: number) {
+  if (n <= 0) return "today";
+  if (n === 1) return "tomorrow";
+  return `in ${n} days`;
+}
 
 export function formatDayMonth(iso: string) {
   const d = new Date(iso);

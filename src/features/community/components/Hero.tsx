@@ -64,7 +64,7 @@ export default function Hero() {
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <Link
-              href="/feedback"
+              href="/complaints"
               className="btn btn-outline h-11 rounded-full border-secondary bg-white/60 px-6 text-primary"
             >
               <MessageSquareText className="size-4" aria-hidden="true" />

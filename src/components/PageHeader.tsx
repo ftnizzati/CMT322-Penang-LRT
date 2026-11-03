@@ -13,7 +13,6 @@ export default function PageHeader({
   title: string;
   description?: string;
   actions?: ReactNode;
-  /** Path in /public, for example "/images/train.jpg" */
   image?: string;
 }) {
   return (

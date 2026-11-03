@@ -10,14 +10,14 @@ type Action = {
 
 const ACTIONS: Action[] = [
   {
-    href: "/feedback",
+    href: "/complaints",
     label: "Report a problem",
     description: "Noise, safety or access issues near the works.",
     icon: MessageSquareWarning,
   },
   {
-    href: "/my-feedback",
-    label: "Track my feedback",
+    href: "/my-complaints",
+    label: "Track my complaint",
     description: "Check progress using your reference number.",
     icon: ClipboardList,
   },

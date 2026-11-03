@@ -31,7 +31,7 @@ export default function ComplaintDetail({ reference, mode = "public" }: { refere
     if (needsRead && complaint) markComplaintRead(complaint.ref, user);
   }, [needsRead, complaint, user]);
 
-  const backHref = mode === "staff" ? "/admin/complaints" : "/my-feedback";
+  const backHref = mode === "staff" ? "/admin/complaints" : "/my-complaints";
   const backLabel = mode === "staff" ? "All complaints" : "My complaints";
 
   if (!ready) return <Skeleton className="h-96" />;
@@ -47,7 +47,7 @@ export default function ComplaintDetail({ reference, mode = "public" }: { refere
               The reference number <span className="font-mono font-medium text-foreground">{reference}</span> does not exist, or it belongs to another account. Log in with the account
               that submitted it.
             </p>
-            <Link href="/my-feedback" className="btn btn-outline self-start">
+            <Link href="/my-complaints" className="btn btn-outline self-start">
               Go to My complaints
             </Link>
           </div>

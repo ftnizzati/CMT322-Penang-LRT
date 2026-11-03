@@ -106,7 +106,7 @@ export default function ForumList() {
           <section className="rounded-xl border border-border bg-card p-5 shadow-xs">
             <h2 className="mb-2 text-lg font-semibold text-navy">Something needs fixing?</h2>
             <p className="mb-3 text-sm text-muted-foreground">Forum posts are not tracked. A complaint gets a reference number and an official response.</p>
-            <Link href="/feedback" className="btn btn-outline">Submit a complaint</Link>
+            <Link href="/complaints" className="btn btn-outline">Submit a complaint</Link>
           </section>
         </aside>
       </div>
