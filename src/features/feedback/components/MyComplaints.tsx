@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
@@ -12,11 +12,18 @@ import type { FeedbackStatus } from "@/types";
 import { STATUS_FLOW } from "../constants";
 import ComplaintCard, { lastActivity } from "./ComplaintCard";
 import TrackLookup from "./TrackLookup";
+import { useRouter } from "next/navigation";
 
 type Filter = "all" | FeedbackStatus;
 
 export default function MyComplaints() {
   const { ready, state, user, isStaff } = useSession();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (ready && isStaff) router.replace("/admin/complaints");
+  }, [ready, isStaff, router]);
+
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
@@ -32,6 +39,10 @@ export default function MyComplaints() {
 
   const newResponses = mine.filter((f) => f.unreadByUser).length;
 
+  if (ready && isStaff) {
+    return <p role="status" className="text-sm text-muted-foreground">Opening the staff console…</p>;
+  }
+  
   return (
     <div className="flex flex-col gap-6">
       <PageHeader

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { CheckCircle2, Copy, Loader2, Send } from "lucide-react";
 import FormField, { inputClass } from "@/components/shared/FormField";
@@ -12,12 +12,19 @@ import { submitComplaint } from "../actions";
 import { COMPLAINT_CATEGORIES, LIMITS, LOCATION_SUGGESTIONS } from "../constants";
 import { validateComplaint, type ComplaintErrors, type ComplaintField, type ComplaintInput } from "../validation";
 import EvidenceUploader from "./EvidenceUploader";
+import { useRouter } from "next/navigation";
 
 const FIELD_ORDER: ComplaintField[] = ["category", "title", "location", "incidentDate", "description", "phone"];
 
 export default function ComplaintForm() {
-  const { ready, user } = useSession();
-  // The page is wrapped in <RequireAuth>, so a user is always present once the data has loaded.
+  const { ready, user, isStaff } = useSession();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (ready && isStaff) router.replace("/admin/complaints");
+  }, [ready, isStaff, router]);
+
+  if (!ready || !user || isStaff) return <Skeleton className="h-[40rem]" />;
   if (!ready || !user) return <Skeleton className="h-[40rem]" />;
   return <ComplaintFormInner key={user.id} user={user} />;
 }

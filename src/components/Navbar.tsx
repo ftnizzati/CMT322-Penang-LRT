@@ -43,9 +43,8 @@ export function SampleBanner() {
 
 type NavLink = { href: string; label: string };
 type NavItem = NavLink & {
-  /** Only shown to signed-in users. */
   authOnly?: boolean;
-  /** Turns the item into a dropdown on desktop and a flat group on mobile. */
+  publicOnly?: boolean;
   children?: NavLink[];
 };
 
@@ -59,12 +58,18 @@ const NAV: NavItem[] = [
     href: "/complaints",
     label: "Complaints",
     authOnly: true,
+    publicOnly: true,
     children: [
       { href: "/complaints", label: "Submit a complaint" },
       { href: "/my-complaints", label: "My complaints" },
     ],
   },
   { href: "/faq", label: "FAQ" },
+];
+
+const STAFF_NAV: NavItem[] = [
+  { href: "/admin/complaints", label: "Complaints" },
+  { href: "/admin/forum", label: "Forum moderation" },
 ];
 
 const linkClass = (active: boolean) =>
@@ -141,19 +146,29 @@ export default function Navbar() {
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
-  const items = NAV.filter((item) => !item.authOnly || currentUser);
+  const isStaffUser = currentUser?.role === "staff" || currentUser?.role === "admin";
+  const inConsole = isStaffUser && pathname.startsWith("/admin");
 
-  const mobileLinks: NavLink[] = items.flatMap((item) => item.children ?? [item]);
+  const items = inConsole ? STAFF_NAV   : NAV.filter((item) => (!item.authOnly || currentUser) && !(item.publicOnly && isStaffUser));
+
+  const mobileLinks: NavLink[] = [
+    ...items.flatMap((item) => item.children ?? [item]),
+    ...(inConsole ? [{ href: "/", label: "View public site" }] : []),
+  ];
   const [openAt, setOpenAt] = useState<string | null>(null);
   const menuOpen = openAt === pathname;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+    <header
+      className={`sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 ${
+        inConsole ? "border-t-4 border-t-secondary" : ""
+      }`}
+    >
       <nav
         aria-label="Main"
         className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 md:px-6 md:py-4"
       >
-        <Link href="/" className="flex items-center">
+        <Link href={inConsole ? "/admin/complaints" : "/"} className="flex items-center">
           <Image
             src="/images/logo.png"
             alt="Mutiara Line logo"
@@ -191,15 +206,29 @@ export default function Navbar() {
         <div className="flex items-center gap-2">
           {currentUser ? (
             <>
-              {currentUser.role !== "community" && (
-                <Link
-                  href="/admin/complaints"
-                  className="hidden text-sm font-medium text-navy hover:underline sm:inline"
-                >
-                  Staff console
-                </Link>
+              {isStaffUser && (
+                inConsole ? (
+                  <Link href="/" className="hidden text-sm font-medium text-navy hover:underline sm:inline">
+                    View public site
+                  </Link>
+                ) : (
+                  <Link href="/admin/complaints" className="hidden text-sm font-medium text-navy hover:underline sm:inline">
+                    Staff console
+                  </Link>
+                )
               )}
-              <span className="hidden text-sm text-gray-700 sm:inline">{currentUser.name}</span>
+              {inConsole && (
+                <span className="hidden rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-white sm:inline">
+                  {currentUser?.role === "admin" ? "Admin" : "Staff"}
+                </span>
+              )}
+              <Link
+                href="/profile"
+                aria-current={isActive("/profile") ? "page" : undefined}
+                className="hidden text-sm font-medium text-gray-700 hover:text-navy hover:underline sm:inline"
+              >
+                {currentUser.name}
+              </Link>
               <button
                 type="button"
                 onClick={logout}

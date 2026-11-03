@@ -40,3 +40,7 @@ export function validateComplaint(input: ComplaintInput): ComplaintErrors {
 
   return errors;
 }
+
+export function validateArea(value: string): string | undefined {
+  if ((value ?? "").trim().length > 60) return "Keep this under 60 characters.";
+}

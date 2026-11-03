@@ -15,6 +15,8 @@ type AuthContextValue = {
   login: (email: string, password: string) => Promise<AuthResult>;
   register: (input: { name: string; email: string; password: string }) => Promise<AuthResult>;
   logout: () => void;
+  updateProfile: (input: { name: string; phone: string; area: string }) => Promise<AuthResult>;
+  changePassword: (current: string, next: string) => Promise<AuthResult>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -75,7 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           name: name.trim(),
           email: normalized,
           passwordHash: await sha256Hex(password),
-          role: "community", // sign-up can never create staff/admin
+          role: "community",
+          area: "", // not collected at sign-up; editable on the profile page
           active: true,
           createdAt: new Date().toISOString(),
         };
@@ -92,9 +95,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => setCurrentUserId(null), []);
 
+  const updateProfile = useCallback<AuthContextValue["updateProfile"]>(
+  async ({ name, phone, area }) => {
+    if (!currentUserId) return { ok: false, error: "You need to be logged in." };
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.id === currentUserId
+          ? { ...u, name: name.trim(), phone: phone.trim() || undefined, area: area.trim() }
+          : u,
+      ),
+    );
+    return { ok: true };
+  },
+  [currentUserId],
+);
+
+const changePassword = useCallback<AuthContextValue["changePassword"]>(
+  async (current, next) => {
+    const user = users.find((u) => u.id === currentUserId);
+    if (!user) return { ok: false, error: "You need to be logged in." };
+    try {
+      if ((await sha256Hex(current)) !== user.passwordHash) {
+        return { ok: false, error: "Your current password is incorrect." };
+      }
+      const hash = await sha256Hex(next);
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, passwordHash: hash } : u)));
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : "Something went wrong. Please try again." };
+    }
+  },
+  [users, currentUserId],
+);
+
   const value = useMemo(
-    () => ({ currentUser, login, register, logout }),
-    [currentUser, login, register, logout],
+    () => ({ currentUser, login, register, logout, updateProfile, changePassword }),
+    [currentUser, login, register, logout, updateProfile, changePassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

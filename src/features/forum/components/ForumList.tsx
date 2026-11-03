@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { EyeOff, Loader2, MessageCircle, Plus, Search } from "lucide-react";
 import LoginPrompt from "@/features/auth/components/LoginPrompt";
 import PageHeader from "@/components/PageHeader";
@@ -16,17 +16,31 @@ import { createPost } from "../actions";
 import { FORUM_CATEGORIES, FORUM_LIMITS } from "../constants";
 import { ForumCategoryBadge, ReportedBadge, TeamBadge } from "./badges";
 
+
 type Sort = "activity" | "newest" | "replies";
 const lastActive = (p: ForumPost) => p.replies.reduce((l, r) => (r.createdAt > l ? r.createdAt : l), p.createdAt);
 
 export default function ForumList() {
   const { ready, state, user, isStaff } = useSession();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const mineOnly = !!user && searchParams.get("mine") === "1";
+
+  const setMineOnly = (value: boolean) =>
+    router.replace(value ? "/forum?mine=1" : "/forum", { scroll: false });
+
   const [category, setCategory] = useState<"all" | ForumCategory>("all");
   const [sort, setSort] = useState<Sort>("activity");
   const [query, setQuery] = useState("");
   const [composing, setComposing] = useState(false);
 
-  const posts = useMemo(() => (state?.forum ?? []).filter((p) => isStaff || !p.hidden), [state, isStaff]);
+  const posts = useMemo(
+    () =>
+      (state?.forum ?? []).filter(
+        (p) => (isStaff || !p.hidden) && (!mineOnly || p.authorId === user?.id),
+      ),
+    [state, isStaff, mineOnly, user],
+  );
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return posts
@@ -53,6 +67,17 @@ export default function ForumList() {
       <div className="grid gap-8 lg:grid-cols-[1.6fr_1fr] lg:items-start">
         <section aria-label="Discussions" className="flex flex-col gap-4">
           {composing && ready && <Composer user={user} onClose={() => setComposing(false)} />}
+          {user && (
+            <FilterChips<"all" | "mine">
+              label="Show discussions"
+              value={mineOnly ? "mine" : "all"}
+              onChange={(v) => setMineOnly(v === "mine")}
+              options={[
+                { value: "all", label: "All discussions" },
+                { value: "mine", label: "My discussions" },
+              ]}
+            />
+          )}
 
           <FilterChips<"all" | ForumCategory>
             label="Filter by topic"
@@ -82,7 +107,11 @@ export default function ForumList() {
               <Skeleton className="h-28" />
             </>
           ) : visible.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-input bg-card p-6 text-sm text-muted-foreground">No discussions match. Try another topic or start one yourself.</p>
+            <p className="rounded-xl border border-dashed border-input bg-card p-6 text-sm text-muted-foreground">
+              {mineOnly && posts.length === 0
+                ? "You haven't started any discussions yet."
+                : "No discussions match. Try another topic or start one yourself."}
+            </p>
           ) : (
             <ul className="flex flex-col gap-4">
               {visible.map((p) => (
@@ -116,11 +145,13 @@ export default function ForumList() {
 
 function ThreadCard({ post, users }: { post: ForumPost; users: User[] }) {
   const author = users.find((u) => u.id === post.authorId);
+  const byTeam = !!author && author.role !== "community";
   const official = post.replies.some((r) => r.official && !r.hidden);
   return (
     <article className="relative flex flex-col gap-2 rounded-xl border border-border bg-card p-5 shadow-xs transition-shadow hover:shadow-md">
       <div className="flex flex-wrap items-center gap-2">
         <ForumCategoryBadge category={post.category} />
+        {byTeam && <TeamBadge />}
         {official && <TeamBadge label="Official reply" />}
         {post.reported && <ReportedBadge />}
         {post.hidden && (
@@ -135,7 +166,7 @@ function ThreadCard({ post, users }: { post: ForumPost; users: User[] }) {
       </h3>
       <p className="line-clamp-2 text-sm text-muted-foreground">{post.body}</p>
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        <span>{post.authorName}{author && author.role !== "community" ? " (Project team)" : ""}</span>
+        <span>{post.authorName}</span>
         <span>{timeAgo(post.createdAt)}</span>
         <span className="inline-flex items-center gap-1"><MessageCircle className="size-3.5" aria-hidden="true" />{post.replies.length} {post.replies.length === 1 ? "reply" : "replies"}</span>
       </p>

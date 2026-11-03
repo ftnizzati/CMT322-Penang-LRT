@@ -27,3 +27,14 @@ export function validateConfirm(password: string, confirm: string): string | und
   if (!confirm) return "Confirm your password.";
   if (password !== confirm) return "Passwords do not match.";
 }
+
+const PHONE_PATTERN = /^[0-9+\-\s()]{7,20}$/;
+
+export function validatePhone(value: string): string | undefined {
+  const v = value.trim();
+  if (v && !PHONE_PATTERN.test(v)) return "Enter a valid phone number or leave it empty.";
+}
+
+export function validateArea(value: string): string | undefined {
+  if (value.trim().length > 60) return "Keep this under 60 characters.";
+}
