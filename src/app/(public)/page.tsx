@@ -1,16 +1,16 @@
 import {
   getActivities,
-  getAnnouncements,
   getAreas,
   getClosures,
+  getLatestUpdates,
   getUrgentNotices,
 } from "@/lib/data";
 import HomeDashboard from "@/features/community/components/HomeDashboard";
 
 export default async function Home() {
-  const [closures, announcements, activities, urgentNotices, areas] = await Promise.all([
+  const [closures, latestUpdates, activities, urgentNotices, areas] = await Promise.all([
     getClosures(),
-    getAnnouncements(),
+    getLatestUpdates(),
     getActivities(),
     getUrgentNotices(),
     getAreas(),
@@ -19,7 +19,7 @@ export default async function Home() {
   return (
     <HomeDashboard
       closures={closures}
-      announcements={announcements}
+      announcements={latestUpdates}
       activities={activities}
       urgentNotices={urgentNotices}
       areas={areas}

@@ -44,13 +44,13 @@ export default function HomeDashboard({
   const visibleAnnouncements = nonUrgentAnnouncements.slice(0, 4);
 
   const visibleActivities = activities
-    .sort((a, b) =>
-      a.status === b.status
-        ? (a.status === "Ongoing"
-            ? a.endDate.localeCompare(b.endDate)
-            : a.startDate.localeCompare(b.startDate))
-        : a.status === "Ongoing" ? -1 : 1
-    )
+    .filter((a) => a.status !== "Completed" && inArea(a)) // also copies the array
+    .sort((a, b) => {
+      if (a.status !== b.status) return a.status === "Ongoing" ? -1 : 1;
+      return a.status === "Ongoing"
+        ? a.endDate.localeCompare(b.endDate)
+        : a.startDate.localeCompare(b.startDate);
+    })
     .slice(0, 6);
 
   return (
