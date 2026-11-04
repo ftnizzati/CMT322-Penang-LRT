@@ -65,12 +65,11 @@ export default function RegisterForm() {
 
   if (createdName) {
     return (
-      <AuthShell title="Account created" description="Your demo account is ready.">
+      <AuthShell title="Account created">
         <div role="status" className="flex items-start gap-3 rounded-md border border-secondary/30 bg-accent px-4 py-3 text-sm text-accent-foreground">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>
-            Welcome, {createdName}. This is a demo account held in memory for this browser tab only, so
-            it disappears if you reload the page.
+            Welcome, {createdName}. You can now log in and start submitting complaints and joining the community forum.
           </p>
         </div>
         <Link href="/login" className="btn btn-primary mt-5 h-10 w-full">Continue to log in</Link>
@@ -81,7 +80,7 @@ export default function RegisterForm() {
   return (
     <AuthShell
       title="Create an account"
-      description="Register to submit feedback and take part in the community forum."
+      description="Register to submit complaints and take part in the community forum."
       footer={
         <>
           Already have an account?{" "}

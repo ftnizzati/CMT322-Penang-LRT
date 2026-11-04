@@ -23,9 +23,11 @@ function placeLabel(a: Activity) {
 export default function ActivityList({
   items,
   emptyMessage = "No upcoming activities.",
+  embedded = false,
 }: {
   items: Activity[];
   emptyMessage?: string;
+  embedded?: boolean;
 }) {
   if (items.length === 0) {
     return <p className="text-sm text-muted-foreground">{emptyMessage}</p>;
@@ -37,10 +39,16 @@ export default function ActivityList({
   ].filter((group) => group.activities.length > 0);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+    <div
+      className={
+        embedded
+          ? "overflow-hidden"
+          : "overflow-hidden rounded-xl border border-border bg-card shadow-xs"
+      }
+    >
       {groups.map((group, i) => (
         <section key={group.status} className={i > 0 ? "border-t border-border" : undefined}>
-          <div className="flex items-center gap-2 border-b border-border px-5 py-3">
+          <div className={`flex items-center gap-2 border-b border-border py-3 ${embedded ? "px-2" : "px-5"}`}>
             <span
               className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${badgeStyle[group.status]}`}
             >
@@ -57,7 +65,9 @@ export default function ActivityList({
               <li key={a.id}>
                 <Link
                   href={`/schedule?q=${encodeURIComponent(a.title)}`}
-                  className="flex min-w-0 flex-col gap-2 px-5 py-4 transition-colors hover:bg-muted/50 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+                  className={`flex min-w-0 flex-col gap-2 py-4 transition-colors hover:bg-muted/50 sm:flex-row sm:items-start sm:justify-between sm:gap-4 ${
+                    embedded ? "-mx-2 rounded-xl px-4" : "px-5"
+                  }`}
                 >
                   <div className="flex min-w-0 flex-col gap-1.5">
                     <p className="text-base font-semibold text-foreground">{a.title}</p>

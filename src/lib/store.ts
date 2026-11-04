@@ -89,7 +89,6 @@ export function updateState(mutate: (state: AppState) => AppState): boolean {
   return true;
 }
 
-/** Throw away every change and go back to the seed data (handy before a demo). */
 export function resetState() {
   if (typeof window === "undefined") return;
   current = createSeed();

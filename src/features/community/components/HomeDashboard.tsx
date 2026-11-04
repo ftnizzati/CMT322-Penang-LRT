@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import type { Activity, Announcement, Closure, UrgentNotice } from "@/types";
-import SectionHeader from "@/components/SectionHeader";
 import Hero from "./Hero";
-import ClosureMap from "./ClosureMap";
 import HomeAlerts from "./HomeAlerts";
-import LatestUpdates  from "./LatestUpdates";
+import LatestUpdates from "./LatestUpdates";
 import ActivityList from "./ActivityList";
-import QuickActions from "./QuickActions";
+import ProjectTimeline from "./ProjectTimeline";
 import StatusSummary from "./StatusSummary";
+import AboutMutiaraLine from "./AboutMutiaraLine";
 
 export default function HomeDashboard({
   closures,
@@ -104,19 +105,37 @@ export default function HomeDashboard({
           emptyMessage={`No standard announcements for ${scope}.`}
         />
 
-        {/* Upcoming activities */}
-        <div className="flex flex-col">
-          <SectionHeader
-            title="Upcoming activities"
-            href="/schedule"
-            linkLabel="Full schedule"
-          />
+          <div className="grid gap-8 lg:grid-cols-[1.6fr_1fr]">
+            <section
+              aria-labelledby="upcoming-heading"
+              className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6"
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <h2 id="upcoming-heading" className="text-xl font-bold text-primary md:text-2xl">
+                  Upcoming Activities
+                </h2>
+                <Link
+                  href="/schedule"
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-link hover:text-link-hover hover:underline"
+                >
+                  Full schedule
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </Link>
+              </div>
 
-          <ActivityList
-            items={visibleActivities}
-            emptyMessage={`No ongoing or upcoming activities for ${scope}.`}
-          />
-        </div>
+              <ActivityList
+                embedded
+                items={visibleActivities}
+                emptyMessage={`No ongoing or upcoming activities for ${scope}.`}
+              />
+            </section>
+
+            <div className="flex min-w-0 flex-col gap-3">
+              <AboutMutiaraLine />
+              <ProjectTimeline />
+              
+            </div>
+          </div>
         </div>
     </div>);
 }

@@ -31,10 +31,6 @@ export default function AuthShell({
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
 
         <div className="mt-6">{children}</div>
-
-        <p className="mt-6 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
-          Prototype only: accounts are demo data kept in this browser tab and are not saved permanently.
-        </p>
       </div>
 
       {footer && <p className="mt-5 text-center text-sm text-muted-foreground">{footer}</p>}

@@ -153,7 +153,14 @@ export default function Navbar() {
 
   const mobileLinks: NavLink[] = [
     ...items.flatMap((item) => item.children ?? [item]),
-    ...(inConsole ? [{ href: "/", label: "View public site" }] : []),
+    ...(isStaffUser
+      ? [
+          inConsole
+            ? { href: "/", label: "View public site" }
+            : { href: "/admin/complaints", label: "Staff console" },
+        ]
+      : []),
+    ...(currentUser ? [{ href: "/profile", label: `My profile (${currentUser.name})` }] : []),
   ];
   const [openAt, setOpenAt] = useState<string | null>(null);
   const menuOpen = openAt === pathname;
@@ -161,7 +168,7 @@ export default function Navbar() {
   return (
     <header
       className={`sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 ${
-        inConsole ? "border-t-4 border-t-secondary" : ""
+        inConsole ? "border-t-secondary" : ""
       }`}
     >
       <nav

@@ -64,7 +64,7 @@ export default function LoginForm() {
   return (
     <AuthShell
       title="Log in"
-      description="Log in to submit feedback and join the community forum."
+      description="Log in to submit complaints and join the community forum."
       footer={
         <>
           Don&apos;t have an account?{" "}
