@@ -626,9 +626,9 @@ export function MapExplorer() {
 
         {/* Map */}
         <div
-          id="map-region"
-          className="relative order-first h-[60svh] min-h-96 overflow-hidden rounded-xl border border-border shadow-xs lg:order-none lg:h-auto lg:min-h-[36rem]"
-        >
+            id="map-region"
+            className="relative isolate z-0 order-first h-[60svh] min-h-96 overflow-hidden rounded-xl border border-border shadow-xs lg:order-none lg:h-auto lg:min-h-[36rem]"
+            >
           {picking && (
             <div className="pointer-events-none absolute top-3 left-1/2 z-[400] -translate-x-1/2 rounded-md bg-foreground px-3 py-1.5 text-xs text-background shadow">
               Click the map to place the pin
