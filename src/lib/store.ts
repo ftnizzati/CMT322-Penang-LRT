@@ -1,13 +1,11 @@
-/**
- * Tiny localStorage-backed store for the prototype (there is no real backend).
- *
- * - The first visit seeds the data from `createSeed()` in mockData.ts.
- * - Every change is saved to localStorage so it survives a refresh.
- * - React components subscribe through `useAppState()` (see useAppState.ts).
- */
 import { createSeed, STORE_VERSION } from "@/lib/mockData";
-import type { AppState } from "@/types";
+import type { AppState, User } from "@/types";
 
+export function ensureUser(user: User): boolean {
+  return updateState((s) =>
+    s.users.some((u) => u.id === user.id) ? s : { ...s, users: [...s.users, user] },
+  );
+}
 const STORAGE_KEY = "mutiara-line:app-state";
 
 let current: AppState | null = null;

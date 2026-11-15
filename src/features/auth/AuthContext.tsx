@@ -4,8 +4,8 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { createSeed } from "@/lib/mockData";
 import type { User } from "@/types";
 import { normalizeEmail } from "./validation";
+import { ensureUser } from "@/lib/store";
 
-/** What the UI may see: never includes the password hash. */
 export type SessionUser = Omit<User, "passwordHash">;
 
 export type AuthResult = { ok: true } | { ok: false; error: string; field?: "email" };
@@ -56,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!user.active) {
           return { ok: false, error: "This account is inactive. Please contact the project team." };
         }
+        ensureUser(user);
         setCurrentUserId(user.id);
         return { ok: true };
       } catch (err) {
@@ -85,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUsers((prev) =>
           prev.some((u) => normalizeEmail(u.email) === normalized) ? prev : [...prev, newUser],
         );
+        ensureUser(newUser);
         return { ok: true };
       } catch (err) {
         return { ok: false, error: err instanceof Error ? err.message : "Something went wrong. Please try again." };
