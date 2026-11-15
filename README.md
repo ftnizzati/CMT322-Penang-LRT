@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Penang LRT Mutiara Line Community Portal
 
-## Getting Started
+A community information portal for the Penang LRT Mutiara Line construction works. Residents and local businesses can check closures and detours, follow construction activity, discuss the project with neighbours, and submit and track complaints. The project team gets a staff console to respond to complaints and moderate the forum.
 
-First, run the development server:
+## Features
+
+**For the public**
+- **Home dashboard:** urgent notices, status summary, latest updates, upcoming activities, project timeline, and an area filter.
+- **Community forum:** browse, search, filter by topic and sort discussions. Signed-in users can start discussions with up to 4 photos, reply, like, report, and delete their own discussions.
+- **Complaints:** submit a complaint with up to 3 photos, get a reference number (e.g. `MUT-2026-1007`), and track it through Received → Under Review → In Progress → Resolved. Reopen a resolved complaint with a follow-up.
+- **FAQ and contacts:** searchable FAQ, contact directory and emergency information.
+- **Accounts:** register, log in, edit profile details and change password.
+
+**For the project team (staff / admin)**
+- **Staff console:** assign complaints, send official responses with ready-made templates, and change status.
+- **Forum moderation:** review reported posts and replies (with report reasons), hide, unhide or dismiss.
+
+**Access rules**
+- Forum content is publicly readable; posting, replying, liking and reporting need an account.
+- Complaints are visible only to their author and the project team.
+- The staff console is limited to staff and admin accounts.
+
+## Tech stack
+
+- [Next.js](https://nextjs.org) 16 (App Router) and React 19
+- TypeScript
+- Tailwind CSS v4 (with `tw-animate-css`)
+- [lucide-react](https://lucide.dev) icons
+- ESLint (`eslint-config-next`)
+
+## Getting started
+
+**Requirements:** Node.js 20.9 or later and npm.
 
 ```bash
+git clone <your-repo-url>
+cd penang-lrt-connect
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Create a production build |
+| `npm start` | Run the production build |
+| `npm run lint` | Lint the project |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Demo accounts
 
-## Learn More
+The seed data in `src/lib/mockData.ts` includes sample accounts:
 
-To learn more about Next.js, take a look at the following resources:
+| Role | Email |
+| --- | --- |
+| Community member | `resident@demo.my`, `business@demo.my`, `kumar@demo.my` |
+| Staff | `staff@demo.my`, `farid@demo.my` |
+| Admin | `admin@demo.my` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+├── app/
+│   ├── (public)/        # Public pages: home, forum, complaints, FAQ, login, profile…
+│   └── admin/(console)/ # Staff console: complaints, forum moderation
+├── components/          # Shared UI: Navbar, Footer, PageHeader, form helpers
+├── features/            # One folder per feature (components, actions, constants)
+│   ├── auth/            # Login, register, session context, route guard
+│   ├── community/       # Home dashboard sections
+│   ├── console/         # Staff console navigation and guard
+│   ├── faq/             # FAQ, contacts, emergency info
+│   ├── feedback/        # Complaints
+│   ├── forum/           # Discussions, replies, reports, likes, photos
+│   └── profile/         # My profile
+├── lib/                 # Store, seed data, date/format helpers, image compression
+└── types/               # Shared TypeScript types
+```
 
-## Deploy on Vercel
+## Acknowledgements
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Built with Next.js. Project information is based on the public Penang LRT Mutiara Line project; see the [official website](https://laluanmutiara.mymrt.com.my/).

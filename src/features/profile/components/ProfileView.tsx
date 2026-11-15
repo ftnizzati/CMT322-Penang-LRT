@@ -1,8 +1,17 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { CheckCircle2, ClipboardList, Loader2, LogOut, MessagesSquare } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  ClipboardList,
+  Loader2,
+  MessagesSquare,
+  ShieldCheck,
+  UserRound,
+  X,
+} from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import Skeleton from "@/components/shared/Skeleton";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -14,11 +23,13 @@ import {
   validateNewPassword,
   validatePhone,
 } from "@/features/auth/validation";
+import { StatusBadge } from "@/features/feedback/components/badges";
+import { lastActivity } from "@/features/feedback/components/ComplaintCard";
+import { STATUS_FLOW } from "@/features/feedback/constants";
+import { timeAgo } from "@/lib/datetime";
 import { formatDate } from "@/lib/format";
 import { useSession } from "@/lib/useAppState";
 import type { SessionUser } from "@/types";
-
-
 
 const ROLE_LABEL: Record<SessionUser["role"], string> = {
   community: "Community member",
@@ -26,16 +37,37 @@ const ROLE_LABEL: Record<SessionUser["role"], string> = {
   admin: "Administrator",
 };
 
+const cardClass = "rounded-2xl border border-border bg-card shadow-sm";
+
 export default function ProfileView() {
   const { ready, user, state, isStaff } = useSession();
   if (!ready || !user) return <Skeleton className="h-96" />;
 
-  const complaints = state?.feedback.filter((f) => f.userId === user.id) ?? [];
-  const openComplaints = complaints.filter((f) => f.status !== "Resolved").length;
-  const posts = state?.forum.filter((p) => p.authorId === user.id).length ?? 0;
-  const replies =
-    state?.forum.reduce((n, p) => n + p.replies.filter((r) => r.authorId === user.id).length, 0) ?? 0;
+  return (
+    <div className="flex flex-col gap-6">
 
+      <div className="grid gap-6 lg:grid-cols-[22rem_1fr] lg:items-start">
+        {/* Sidebar: identity + activity */}
+        <div className="flex flex-col gap-6">
+          <ProfileOverview user={user} />
+          <ActivityOverview user={user} state={state} isStaff={isStaff} />
+        </div>
+
+        {/* Main: settings */}
+        <div className="flex flex-col gap-6">
+          <DetailsForm user={user} />
+          <PasswordForm />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Sidebar                                                             */
+/* ------------------------------------------------------------------ */
+
+function ProfileOverview({ user }: { user: SessionUser }) {
   const initials = user.name
     .split(/\s+/)
     .filter(Boolean)
@@ -44,94 +76,228 @@ export default function ProfileView() {
     .join("");
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow="Account"
-        title="My profile"
-        description="Update your contact details, change your password and see your activity on the portal."
-      />
+    <section aria-label="Profile overview" className={`${cardClass} overflow-hidden`}>
+      <div aria-hidden="true" className="h-16 bg-primary" />
+      <div className="flex flex-col gap-4 px-6 pb-6">
+        <span
+          aria-hidden="true"
+          className="-mt-10 flex size-20 items-center justify-center rounded-full border-4 border-card bg-secondary text-2xl font-bold text-secondary-foreground"
+        >
+          {initials}
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold text-foreground">{user.name}</h2>
+          <p className="break-all text-sm text-muted-foreground">{user.email}</p>
+        </div>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:items-start">
-        {/* Left column: identity + activity */}
-        <div className="flex flex-col gap-4">
-          <section className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-6 text-center shadow-xs">
-            <span
-              aria-hidden="true"
-              className="flex size-20 items-center justify-center rounded-full bg-primary text-2xl font-bold text-primary-foreground"
-            >
-              {initials}
-            </span>
-            <div>
-              <h2 className="text-xl font-bold text-foreground">{user.name}</h2>
-              <p className="break-all text-sm text-muted-foreground">{user.email}</p>
+        <dl className="flex flex-col divide-y divide-border border-t border-border text-sm">
+          <div className="flex items-center justify-between gap-3 py-2.5">
+            <dt className="text-muted-foreground">Role</dt>
+            <dd>
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-foreground">
+                <ShieldCheck className="size-3" aria-hidden="true" />
+                {ROLE_LABEL[user.role]}
+              </span>
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-3 py-2.5">
+            <dt className="text-muted-foreground">Member since</dt>
+            <dd className="font-medium text-foreground">{formatDate(user.createdAt)}</dd>
+          </div>
+          {user.area && (
+            <div className="flex items-center justify-between gap-3 py-2.5 last:pb-0">
+              <dt className="text-muted-foreground">Area</dt>
+              <dd className="text-right font-medium text-foreground">{user.area}</dd>
             </div>
-            <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
-              {ROLE_LABEL[user.role]}
-            </span>
-            <p className="text-xs text-muted-foreground">Member since {formatDate(user.createdAt)}</p>
-          </section>
+          )}
+        </dl>
+      </div>
+    </section>
+  );
+}
 
-          <section aria-labelledby="activity-heading" className="rounded-xl border border-border bg-card p-5 shadow-xs">
-            <h2 id="activity-heading" className="mb-3 text-lg font-semibold text-navy">
-              My activity
-            </h2>
-            {isStaff ? (
-              <p className="text-sm text-muted-foreground">
-                Complaints are handled from the{" "}
-                <Link href="/admin/complaints" className="font-medium text-secondary hover:underline">
-                  staff console
-                </Link>
-                .
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-2 text-sm">
-                <li>
+function ActivityOverview({
+  user,
+  state,
+  isStaff,
+}: {
+  user: SessionUser;
+  state: ReturnType<typeof useSession>["state"];
+  isStaff: boolean;
+}) {
+  if (isStaff) {
+    return (
+      <section aria-labelledby="activity-heading" className={`${cardClass} p-6`}>
+        <h2 id="activity-heading" className="text-lg font-semibold text-navy">
+          My activity
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Complaints and forum moderation are handled from the{" "}
+          <Link href="/admin/complaints" className="font-medium text-secondary hover:underline">
+            staff console
+          </Link>
+          .
+        </p>
+      </section>
+    );
+  }
+
+  const complaints = (state?.feedback ?? [])
+    .filter((f) => f.userId === user.id)
+    .sort((a, b) => lastActivity(b).localeCompare(lastActivity(a)));
+  const myPosts = (state?.forum ?? [])
+    .filter((p) => p.authorId === user.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const replies =
+    state?.forum.reduce((n, p) => n + p.replies.filter((r) => r.authorId === user.id).length, 0) ?? 0;
+  const unread = complaints.filter((f) => f.unreadByUser).length;
+  const open = complaints.filter((f) => f.status !== "Resolved").length;
+
+  return (
+    <section aria-labelledby="activity-heading" className={`${cardClass} flex flex-col gap-5 p-6`}>
+      <h2 id="activity-heading" className="text-lg font-semibold text-navy">
+        My activity
+      </h2>
+
+      {/* Complaints */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+            <ClipboardList className="size-4 text-muted-foreground" aria-hidden="true" />
+            Complaints
+          </h3>
+          <Link href="/my-complaints" className="text-xs font-medium text-secondary hover:underline">
+            View all
+          </Link>
+        </div>
+
+        {complaints.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-input bg-muted/40 p-3 text-sm text-muted-foreground">
+            You have not submitted a complaint yet.{" "}
+            <Link href="/complaints" className="font-medium text-secondary hover:underline">
+              Submit one
+            </Link>
+            .
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {complaints.length} total, {open} open
+              {unread > 0 && (
+                <span className="font-medium text-secondary">
+                  {" "}
+                  · {unread} new {unread === 1 ? "response" : "responses"}
+                </span>
+              )}
+            </p>
+
+            <ul className="grid grid-cols-2 gap-2">
+              {STATUS_FLOW.map((s) => (
+                <li key={s} className="flex items-center justify-between rounded-lg bg-muted/60 px-3 py-2">
+                  <StatusBadge status={s} />
+                  <span className="text-base font-bold text-foreground">
+                    {complaints.filter((f) => f.status === s).length}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <ul className="flex flex-col divide-y divide-border">
+              {complaints.slice(0, 3).map((f) => (
+                <li key={f.ref}>
                   <Link
-                    href="/my-complaints"
-                    className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-muted"
+                    href={`/my-complaints/${f.ref}`}
+                    className="-mx-2 flex flex-col gap-0.5 rounded-lg px-2 py-2.5 hover:bg-muted/60"
                   >
-                    <span className="inline-flex items-center gap-2 text-foreground">
-                      <ClipboardList className="size-4 text-muted-foreground" aria-hidden="true" />
-                      Complaints
-                    </span>
-                    <span className="text-muted-foreground">
-                      {complaints.length} total, {openComplaints} open
+                    <span className="line-clamp-1 text-sm font-medium text-foreground">{f.title}</span>
+                    <span className="text-xs text-muted-foreground">
+                      <span className="font-mono">{f.ref}</span> · {f.status} · {timeAgo(lastActivity(f))}
                     </span>
                   </Link>
                 </li>
-                <li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+
+      {/* Forum */}
+      <div className="flex flex-col gap-3 border-t border-border pt-5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+            <MessagesSquare className="size-4 text-muted-foreground" aria-hidden="true" />
+            Forum
+          </h3>
+          <Link href="/forum?mine=1" className="text-xs font-medium text-secondary hover:underline">
+            My discussions
+          </Link>
+        </div>
+
+        {myPosts.length === 0 && replies === 0 ? (
+          <p className="rounded-lg border border-dashed border-input bg-muted/40 p-3 text-sm text-muted-foreground">
+            You have not joined a discussion yet.{" "}
+            <Link href="/forum" className="font-medium text-secondary hover:underline">
+              Visit the forum
+            </Link>
+            .
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {myPosts.length} {myPosts.length === 1 ? "post" : "posts"}, {replies}{" "}
+              {replies === 1 ? "reply" : "replies"}
+            </p>
+            {myPosts.length > 0 && (
+              <ul className="flex flex-col divide-y divide-border">
+                {myPosts.slice(0, 3).map((p) => (
+                  <li key={p.id}>
                     <Link
-                        href="/forum?mine=1"
-                        className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-muted"
+                      href={`/forum/${p.id}`}
+                      className="-mx-2 flex flex-col gap-0.5 rounded-lg px-2 py-2.5 hover:bg-muted/60"
                     >
-                    <span className="inline-flex items-center gap-2 text-foreground">
-                      <MessagesSquare className="size-4 text-muted-foreground" aria-hidden="true" />
-                      Forum
-                    </span>
-                    <span className="text-muted-foreground">
-                      {posts} {posts === 1 ? "post" : "posts"}, {replies} {replies === 1 ? "reply" : "replies"}
-                    </span>
-                  </Link>
-                </li>
+                      <span className="line-clamp-1 text-sm font-medium text-foreground">{p.title}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {p.replies.length} {p.replies.length === 1 ? "reply" : "replies"} · {timeAgo(p.createdAt)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
               </ul>
             )}
-          </section>
-        </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
 
-        {/* Right column: forms */}
-        <div className="flex flex-col gap-6">
-          <DetailsForm user={user} />
-          <PasswordForm />
-          <LogoutCard />
-        </div>
+/* ------------------------------------------------------------------ */
+/* Shared bits                                                         */
+/* ------------------------------------------------------------------ */
+
+function SectionHeader({
+  icon,
+  title,
+  description,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex items-start gap-3 border-b border-border pb-4">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+        {icon}
+      </span>
+      <div>
+        <h2 className="text-lg font-semibold text-navy">{title}</h2>
+        <p className="text-sm text-muted-foreground">{description}</p>
       </div>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-
-function StatusMessage({ children }: { children: React.ReactNode }) {
+function StatusMessage({ children }: { children: ReactNode }) {
   return (
     <p role="status" className="inline-flex items-center gap-2 text-sm font-medium text-success">
       <CheckCircle2 className="size-4" aria-hidden="true" />
@@ -140,13 +306,17 @@ function StatusMessage({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ErrorBanner({ children }: { children: React.ReactNode }) {
+function ErrorBanner({ children }: { children: ReactNode }) {
   return (
     <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
       {children}
     </div>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* Personal details                                                    */
+/* ------------------------------------------------------------------ */
 
 function DetailsForm({ user }: { user: SessionUser }) {
   const { updateProfile } = useAuth();
@@ -159,9 +329,7 @@ function DetailsForm({ user }: { user: SessionUser }) {
   const [busy, setBusy] = useState(false);
 
   const dirty =
-    name.trim() !== user.name ||
-    phone.trim() !== (user.phone ?? "") ||
-    area.trim() !== (user.area ?? "");
+    name.trim() !== user.name || phone.trim() !== (user.phone ?? "") || area.trim() !== (user.area ?? "");
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -185,44 +353,103 @@ function DetailsForm({ user }: { user: SessionUser }) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6">
-      <div>
-        <h2 className="text-lg font-semibold text-navy">Personal details</h2>
-        <p className="text-sm text-muted-foreground">These details are used when you submit complaints and post in the forum.</p>
-      </div>
+    <form onSubmit={onSubmit} noValidate className={`${cardClass} flex flex-col gap-5 p-6`}>
+      <SectionHeader
+        icon={<UserRound className="size-5" aria-hidden="true" />}
+        title="Personal information"
+        description="Used when you submit complaints and post in the forum."
+      />
 
       {formError && <ErrorBanner>{formError}</ErrorBanner>}
 
-      <TextField
-        id="profile-name" label="Full name" name="name" autoComplete="name"
-        value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }}
-        error={errors.name} disabled={busy}
-      />
-      <TextField
-        id="profile-email" label="Email address" type="email" value={user.email} readOnly disabled
-        hint="Your email is your login and can't be changed here."
-      />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
-          id="profile-phone" label="Phone number (optional)" type="tel" name="phone" autoComplete="tel"
-          value={phone} onChange={(e) => { setPhone(e.target.value); setSaved(false); }}
-          error={errors.phone} disabled={busy}
+          id="profile-name"
+          label="Full name"
+          name="name"
+          autoComplete="name"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setSaved(false);
+          }}
+          error={errors.name}
+          disabled={busy}
         />
         <TextField
-          id="profile-area" label="Area or neighbourhood" name="area"
-          value={area} onChange={(e) => { setArea(e.target.value); setSaved(false); }}
-          error={errors.area} disabled={busy}
+          id="profile-email"
+          label="Email address"
+          type="email"
+          value={user.email}
+          readOnly
+          disabled
+          hint="Your email is your login and can't be changed here."
+        />
+        <TextField
+          id="profile-phone"
+          label="Phone number (optional)"
+          type="tel"
+          name="phone"
+          autoComplete="tel"
+          hint="Only used if the team needs to reach you."
+          value={phone}
+          onChange={(e) => {
+            setPhone(e.target.value);
+            setSaved(false);
+          }}
+          error={errors.phone}
+          disabled={busy}
+        />
+        <TextField
+          id="profile-area"
+          label="Area or neighbourhood"
+          name="area"
+          hint="For example Jelutong or Gelugor."
+          value={area}
+          onChange={(e) => {
+            setArea(e.target.value);
+            setSaved(false);
+          }}
+          error={errors.area}
+          disabled={busy}
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" disabled={busy || !dirty} className="btn btn-primary h-10 disabled:cursor-not-allowed disabled:opacity-60">
+      <div className="flex flex-wrap items-center gap-4 border-t border-border pt-5">
+        <button
+          type="submit"
+          disabled={busy || !dirty}
+          className="btn btn-primary h-10 px-5 disabled:cursor-not-allowed disabled:opacity-60"
+        >
           {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {busy ? "Saving…" : "Save changes"}
         </button>
         {saved && <StatusMessage>Your details were updated.</StatusMessage>}
       </div>
     </form>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Security                                                            */
+/* ------------------------------------------------------------------ */
+
+function Rule({ ok, touched, children }: { ok: boolean; touched: boolean; children: ReactNode }) {
+  return (
+    <li className={`flex items-center gap-2 text-xs ${ok ? "text-success" : "text-muted-foreground"}`}>
+      {ok ? (
+        <Check className="size-3.5 shrink-0" aria-hidden="true" />
+      ) : (
+        <span
+          aria-hidden="true"
+          className={`size-3.5 shrink-0 rounded-full border ${touched ? "border-destructive" : "border-input"}`}
+        />
+      )}
+      <span>
+        {children}
+        <span className="sr-only">{ok ? " (met)" : " (not met yet)"}</span>
+      </span>
+    </li>
   );
 }
 
@@ -235,6 +462,12 @@ function PasswordForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const touched = next.length > 0;
+  const longEnough = next.length >= 8;
+  const mixed = /[A-Za-z]/.test(next) && /\d/.test(next);
+  const different = touched && next !== current;
+  const matches = confirm.length > 0 && next === confirm;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -260,7 +493,9 @@ function PasswordForm() {
     const result = await changePassword(current, next);
     setBusy(false);
     if (result.ok) {
-      setCurrent(""); setNext(""); setConfirm("");
+      setCurrent("");
+      setNext("");
+      setConfirm("");
       setSaved(true);
     } else {
       setFormError(result.error);
@@ -269,29 +504,72 @@ function PasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6">
-      <div>
-        <h2 className="text-lg font-semibold text-navy">Change password</h2>
-        <p className="text-sm text-muted-foreground">Use at least 8 characters, including a letter and a number.</p>
-      </div>
+    <form onSubmit={onSubmit} noValidate className={`${cardClass} flex flex-col gap-5 p-6`}>
+      <SectionHeader
+        icon={<ShieldCheck className="size-5" aria-hidden="true" />}
+        title="Security and password"
+        description="Choose a strong password you don't use on other sites."
+      />
 
       {formError && <ErrorBanner>{formError}</ErrorBanner>}
 
-      <PasswordField
-        id="pw-current" label="Current password" name="currentPassword" autoComplete="current-password"
-        value={current} onChange={(e) => setCurrent(e.target.value)} error={errors.current} disabled={busy}
-      />
-      <PasswordField
-        id="pw-new" label="New password" name="newPassword" autoComplete="new-password"
-        value={next} onChange={(e) => setNext(e.target.value)} error={errors.next} disabled={busy}
-      />
-      <PasswordField
-        id="pw-confirm" label="Confirm new password" name="confirmPassword" autoComplete="new-password"
-        value={confirm} onChange={(e) => setConfirm(e.target.value)} error={errors.confirm} disabled={busy}
-      />
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="md:col-span-2 md:max-w-md">
+          <PasswordField
+            id="pw-current"
+            label="Current password"
+            name="currentPassword"
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => {
+              setCurrent(e.target.value);
+              setSaved(false);
+            }}
+            error={errors.current}
+            disabled={busy}
+          />
+        </div>
+        <PasswordField
+          id="pw-new"
+          label="New password"
+          name="newPassword"
+          autoComplete="new-password"
+          value={next}
+          onChange={(e) => {
+            setNext(e.target.value);
+            setSaved(false);
+          }}
+          error={errors.next}
+          disabled={busy}
+        />
+        <PasswordField
+          id="pw-confirm"
+          label="Confirm new password"
+          name="confirmPassword"
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => {
+            setConfirm(e.target.value);
+            setSaved(false);
+          }}
+          error={errors.confirm}
+          disabled={busy}
+        />
+      </div>
 
-      <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" disabled={busy} className="btn btn-primary h-10 disabled:cursor-not-allowed disabled:opacity-60">
+      <ul aria-label="Password requirements" className="grid gap-1.5 rounded-lg bg-muted/60 p-3 sm:grid-cols-2">
+        <Rule ok={longEnough} touched={touched}>At least 8 characters</Rule>
+        <Rule ok={mixed} touched={touched}>Includes a letter and a number</Rule>
+        <Rule ok={different} touched={touched}>Different from your current password</Rule>
+        <Rule ok={matches} touched={confirm.length > 0}>Both new passwords match</Rule>
+      </ul>
+
+      <div className="flex flex-wrap items-center gap-4 border-t border-border pt-5">
+        <button
+          type="submit"
+          disabled={busy}
+          className="btn btn-primary h-10 px-5 disabled:cursor-not-allowed disabled:opacity-60"
+        >
           {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {busy ? "Updating…" : "Update password"}
         </button>
@@ -301,18 +579,3 @@ function PasswordForm() {
   );
 }
 
-function LogoutCard() {
-  const { logout } = useAuth();
-  return (
-    <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6">
-      <div>
-        <h2 className="text-lg font-semibold text-navy">Log out</h2>
-        <p className="text-sm text-muted-foreground">Sign out of this browser tab.</p>
-      </div>
-      <button type="button" onClick={logout} className="btn btn-outline h-10">
-        <LogOut className="size-4" aria-hidden="true" />
-        Log out
-      </button>
-    </section>
-  );
-}
