@@ -68,8 +68,13 @@ const NAV: NavItem[] = [
 ];
 
 const STAFF_NAV: NavItem[] = [
+  { href: "/admin", label: "Dashboard" },
+  { href: "/admin/announcements", label: "Announcements" },
+  { href: "/admin/schedules", label: "Schedules" },
+  { href: "/admin/closures", label: "Road Closures" },
+  { href: "/admin/forum", label: "Forum Moderation" },
   { href: "/admin/complaints", label: "Complaints" },
-  { href: "/admin/forum", label: "Forum moderation" },
+  { href: "/admin/users", label: "Users" },
 ];
 
 const linkClass = (active: boolean) =>
@@ -143,8 +148,17 @@ export default function Navbar() {
   const pathname = usePathname();
   const { currentUser, logout } = useAuth();
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+const isActive = (href: string) => {
+  if (href === "/") {
+    return pathname === "/";
+  }
+
+  if (href === "/admin") {
+    return pathname === "/admin";
+  }
+
+  return pathname === href || pathname.startsWith(`${href}/`);
+};
 
   const isStaffUser = currentUser?.role === "staff" || currentUser?.role === "admin";
   const inConsole = isStaffUser && pathname.startsWith("/admin");
@@ -175,7 +189,7 @@ export default function Navbar() {
         aria-label="Main"
         className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 md:px-6 md:py-4"
       >
-        <Link href={inConsole ? "/admin/complaints" : "/"} className="flex items-center">
+        <Link href={inConsole ? "/admin" : "/"} className="flex items-center">
           <Image
             src="/images/logo.png"
             alt="Mutiara Line logo"
@@ -219,9 +233,12 @@ export default function Navbar() {
                     View public site
                   </Link>
                 ) : (
-                  <Link href="/admin/complaints" className="hidden text-sm font-medium text-navy hover:underline sm:inline">
-                    Staff console
-                  </Link>
+<Link 
+  href="/admin" 
+  className="hidden text-sm font-medium text-navy hover:underline sm:inline"
+>
+    Staff console
+</Link>
                 )
               )}
               {inConsole && (

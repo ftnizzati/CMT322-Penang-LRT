@@ -31,7 +31,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, useEffect, type FormEvent } from 'react'
+import { useSearchParams } from "next/navigation";
 import { CommunityPanel } from './community-panel'
 import { distM, fetchRoute, formatDuration, geocode, type Mode, type RouteInfo, type Target } from './routing'
 import { STATION_NEARBY_M, STATION_STATUS } from './station-meta'
@@ -107,8 +108,24 @@ function LegendMarker({
 }
 
 export function MapExplorer() {
+  const searchParams = useSearchParams()
+
+  const zoneParam = searchParams.get('zone')
   const { zones, announcements } = useMemo(() => createSeed(), [])
 
+  useEffect(() => {
+    if (!zoneParam) return
+
+    const exists = zones.find(zone => zone.id === zoneParam)
+
+    if (exists) {
+      setSelectedId(zoneParam)
+
+      setTimeout(() => {
+        scrollToId('closures-heading')
+      }, 300)
+    }
+  }, [zoneParam, zones])
   // who is logged in + community reports
   const session = useSession()
   const allReports = useReports()

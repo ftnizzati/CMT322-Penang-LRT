@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createSeed } from "@/lib/mockData";
 import type { User } from "@/types";
 import { normalizeEmail } from "./validation";
@@ -8,7 +8,10 @@ import { normalizeEmail } from "./validation";
 /** What the UI may see: never includes the password hash. */
 export type SessionUser = Omit<User, "passwordHash">;
 
-export type AuthResult = { ok: true } | { ok: false; error: string; field?: "email" };
+//export type AuthResult = { ok: true } | { ok: false; error: string; field?: "email" };
+export type AuthResult =
+  | { ok: true; user: SessionUser; }
+  | { ok: false; error: string; field?: "email" };
 
 type AuthContextValue = {
   currentUser: SessionUser | null;
@@ -20,6 +23,7 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const SESSION_KEY = "mutiara-line:session";
 
 async function sha256Hex(text: string): Promise<string> {
   if (typeof crypto === "undefined" || !crypto.subtle) {
@@ -35,6 +39,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Lazy initialiser: createSeed() runs once, so later renders never reset users.
   const [users, setUsers] = useState<User[]>(() => createSeed().users);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+useEffect(() => {
+  try {
+    const saved = window.localStorage.getItem(SESSION_KEY);
+    if (saved) {
+      setCurrentUserId(saved);
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+}, []);
 
   const currentUser = useMemo<SessionUser | null>(() => {
     const user = users.find((u) => u.id === currentUserId);
@@ -57,7 +71,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return { ok: false, error: "This account is inactive. Please contact the project team." };
         }
         setCurrentUserId(user.id);
-        return { ok: true };
+
+try {
+  window.localStorage.setItem(SESSION_KEY, user.id);
+} catch {}
+
+const { passwordHash, ...safeUser } = user;
+
+return {
+  ok: true,
+  user: safeUser,
+};
       } catch (err) {
         return { ok: false, error: err instanceof Error ? err.message : "Something went wrong. Please try again." };
       }
@@ -93,7 +117,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [users],
   );
 
-  const logout = useCallback(() => setCurrentUserId(null), []);
+const logout = useCallback(() => {
+  setCurrentUserId(null);
+
+  try {
+    window.localStorage.removeItem(SESSION_KEY);
+  } catch {}
+}, []);
 
   const updateProfile = useCallback<AuthContextValue["updateProfile"]>(
   async ({ name, phone, area }) => {

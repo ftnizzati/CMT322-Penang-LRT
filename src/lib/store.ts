@@ -95,3 +95,23 @@ export function resetState() {
   persist(current);
   emit();
 }
+
+export function getCurrentUserId(): string | null {
+  return getState()?.currentUserId ?? null;
+}
+
+export function setCurrentUserId(id: string | null): boolean {
+  return updateState((state) => ({
+    ...state,
+    currentUserId: id,
+  }));
+}
+
+export function updateUsers(
+  mutate: (users: AppState["users"]) => AppState["users"]
+): boolean {
+  return updateState((state) => ({
+    ...state,
+    users: mutate(state.users),
+  }));
+}
