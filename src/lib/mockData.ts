@@ -1,7 +1,9 @@
 import { Closure, Announcement, Activity } from "@/types";
 import type { AppState } from '@/types/index'
 
-export const STORE_VERSION = 1
+// Bumped to 2 when users gained `permissions` and the state gained `closures`,
+// so browsers holding data saved in the old shape are re-seeded instead of crashing.
+export const STORE_VERSION = 2
 
 function at(offsetDays: number, hour = 9, minute = 0) {
   const d = new Date()
@@ -54,6 +56,7 @@ export function createSeed(): AppState {
         area: 'Jelutong',
         active: true,
         createdAt: at(-120),
+        permissions: [],
       },
       {
         id: 'u2',
@@ -65,6 +68,7 @@ export function createSeed(): AppState {
         area: 'Macallum Street',
         active: true,
         createdAt: at(-95),
+        permissions: [],
       },
       {
         id: 'u3',
@@ -75,6 +79,7 @@ export function createSeed(): AppState {
         area: 'Sungai Nibong',
         active: true,
         createdAt: at(-60),
+        permissions: [],
       },
       {
         id: 's1',
@@ -86,6 +91,7 @@ export function createSeed(): AppState {
         area: 'Community Relations',
         active: true,
         createdAt: at(-300),
+        permissions: ['complaints', 'feedback', 'forum'],
       },
       {
         id: 's2',
@@ -96,6 +102,7 @@ export function createSeed(): AppState {
         area: 'Traffic Management',
         active: true,
         createdAt: at(-280),
+        permissions: ['schedules', 'closures'],
       },
       {
         id: 'a1',
@@ -106,6 +113,7 @@ export function createSeed(): AppState {
         area: 'Project Management Office',
         active: true,
         createdAt: at(-400),
+        permissions: ['announcements', 'complaints', 'forum', 'schedules', 'closures', 'feedback', 'users'],
       },
     ],
     announcements: [
@@ -279,6 +287,37 @@ export function createSeed(): AppState {
         status: getActivityStatus(day(-45), day(-38)),
       },
     ],
+closures:[
+{
+ id:"closure-001",
+ title:"Jalan Magazine lane closure",
+ area:"George Town",
+ type:"road",
+ status:"ongoing",
+ lat:5.414,
+ lng:100.329,
+ startDate:"2026-11-11",
+ endDate:"2026-11-25",
+ alternative:
+ "Use Jalan Dr Lim Chwee Leong → Jalan Prangin to bypass the closure.",
+ urgent:true
+},
+
+{
+ id:"closure-002",
+ title:"Sungai Nibong slip road closure",
+ area:"Sungai Nibong",
+ type:"road",
+ status:"upcoming",
+ lat:5.350,
+ lng:100.305,
+ startDate:"2026-11-18",
+ endDate:"2026-11-20",
+ alternative:
+ "Divert via Jalan Tun Dr Awang and re-enter the expressway at Bukit Jambul.",
+ urgent:false
+}
+],
     zones: [
       {
         id: 'z1',

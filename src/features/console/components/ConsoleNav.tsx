@@ -4,26 +4,61 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import { resetState } from "@/lib/store";
-import { useAppState } from "@/lib/useAppState";
+import { useAppState, useSession } from "@/lib/useAppState";
 
 /** Tabs for the staff console. */
 export default function ConsoleNav() {
   const pathname = usePathname();
   const state = useAppState();
+  const { user } = useSession();
 
   const open = state?.feedback.filter((f) => f.status !== "Resolved").length ?? 0;
   const reports =
     state?.forum.reduce((n, p) => n + (p.reported && !p.hidden ? 1 : 0) + p.replies.filter((r) => r.reported && !r.hidden).length, 0) ?? 0;
 
   const tabs = [
-    { href: "/admin/complaints", label: "Complaints", count: open },
-    { href: "/admin/forum", label: "Forum moderation", count: reports },
-  ];
+    { href: "/admin", label: "Dashboard", count: 0, permission:null},
+    { href: "/admin/announcements", label: "Announcements", count: 0, permission:"announcements"},
+    { href: "/admin/complaints", label: "Complaints", count: open, permission:"complaints"},
+    { href: "/admin/forum", label: "Forum moderation", count: reports, permission:"forum"},
+    { href: "/admin/schedules", label: "Schedules", count: 0, permission:"schedules"},
+    { href: "/admin/closures", label: "Road Closures", count: 0, permission:"closures"},
+    { href: "/admin/feedback", label: "Feedback", count: 0, permission:"feedback"}, 
+
+...(user?.role === "admin"
+  ? [
+      {
+        href: "/admin/users",
+        label: "Users",
+        count: 0,
+        permission:"users",
+      },
+    ]
+  : []),
+];
+
+const visibleTabs = tabs.filter((tab)=>{
+
+  if(!tab.permission){
+    return true;
+  }
+
+
+  if(user?.role === "admin"){
+    return true;
+  }
+
+
+  return user?.permissions?.includes(
+    tab.permission as any
+  );
+
+});
 
   return (
     <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border">
     <nav aria-label="Staff console" className="flex gap-1">
-      {tabs.map((tab) => {
+      {visibleTabs.map((tab) => {
         const active = pathname.startsWith(tab.href);
         return (
           <Link

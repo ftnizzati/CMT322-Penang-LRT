@@ -28,6 +28,20 @@ export type Faq = {
   link?: { href: string; label: string };
 };
 
+/** What a "What do you need help with?" tile does when clicked (used by SituationTiles). */
+export type SituationAction =
+  | { type: "topic"; category: string }
+  | { type: "link"; href: string }
+  | { type: "anchor"; href: string };
+
+export type Situation = {
+  id: string;
+  label: string;
+  hint: string;
+  urgent?: boolean;
+  action: SituationAction;
+};
+
 export const FAQS: Faq[] = [
   {
     id: "q1",

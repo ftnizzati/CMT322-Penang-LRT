@@ -30,9 +30,10 @@ export default function LoginForm() {
     if (submitting) return;
     setFormError(null);
 
-    const next: Errors = { email: validateEmail(email), password: validatePasswordPresent(password) };
-    setErrors(next);
-    const firstInvalid = next.email ? "login-email" : next.password ? "login-password" : null;
+    // Not named `next`: that would shadow the ?next= redirect target used after login below.
+    const fieldErrors: Errors = { email: validateEmail(email), password: validatePasswordPresent(password) };
+    setErrors(fieldErrors);
+    const firstInvalid = fieldErrors.email ? "login-email" : fieldErrors.password ? "login-password" : null;
     if (firstInvalid) {
       document.getElementById(firstInvalid)?.focus();
       return;
@@ -40,12 +41,26 @@ export default function LoginForm() {
 
     setSubmitting(true);
     const result = await login(email, password);
-    if (result.ok) {
-      // Every role goes to the homepage for now (/admin is not built yet).
-      const target = typeof next === "string" && next.startsWith("/") ? next : "/";
-      router.push(target);
-      return; // stay in the "submitting" state until navigation completes
-    }
+
+if (result.ok) {
+  // Admin/staff users go to console, community users go to homepage.
+  if (
+    result.user.role === "admin" ||
+    result.user.role === "staff"
+  ) {
+    router.push("/admin");
+  } else {
+
+    const target =
+      typeof next === "string" && next.startsWith("/")
+        ? next
+        : "/";
+
+    router.push(target);
+  }
+
+  return;
+}
     setSubmitting(false);
     setFormError(result.error);
   }
