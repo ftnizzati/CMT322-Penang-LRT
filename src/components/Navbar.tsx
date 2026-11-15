@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Globe, Mail, Menu, Phone, X, type LucideIcon } from "lucide-react";
-import { useAuth } from "@/features/auth/AuthContext";
+import { ChevronDown, Globe, LogOut, Mail, Menu, Phone, UserRound, X, type LucideIcon } from "lucide-react";
+import { useAuth, type SessionUser } from "@/features/auth/AuthContext";
 
 /* ------------------------------------------------------------------ */
 /* Banner                                                              */
@@ -136,6 +136,155 @@ function DropdownMenu({ item, active }: { item: NavItem; active: boolean }) {
 }
 
 /* ------------------------------------------------------------------ */
+/* User menu (avatar + dropdown)                                       */
+/* ------------------------------------------------------------------ */
+
+function getInitials(name: string) {
+  const letters = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+  return letters || "?";
+}
+
+function Avatar({ name, className }: { name: string; className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground ${className}`}
+    >
+      {getInitials(name)}
+    </span>
+  );
+}
+
+const menuItemClass =
+  "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none";
+
+function UserMenu({ user, onLogout }: { user: SessionUser; onLogout: () => void }) {
+  const [open, setOpen] = useState(false);
+  const wrapper = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+
+  // Close on outside click and on Escape (returning focus to the trigger).
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!wrapper.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const items = () => Array.from(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+
+  // Arrow keys / Home / End move between items; Tab leaves and closes the menu.
+  function onMenuKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const list = items();
+    const index = list.indexOf(document.activeElement as HTMLElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      list[(index + 1) % list.length]?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      list[(index - 1 + list.length) % list.length]?.focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      list[0]?.focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      list[list.length - 1]?.focus();
+    } else if (e.key === "Tab") {
+      setOpen(false);
+    }
+  }
+
+  function onTriggerKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setOpen(true);
+      requestAnimationFrame(() => items()[0]?.focus());
+    }
+  }
+
+  return (
+    <div ref={wrapper} className="relative">
+      <button
+        ref={trigger}
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={onTriggerKeyDown}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls="user-menu"
+        aria-label={`Account menu for ${user.name}`}
+        className="flex items-center gap-1 rounded-full p-0.5 pr-1.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Avatar name={user.name} className="size-9 text-sm" />
+        <ChevronDown
+          className={`size-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open && (
+        <div
+          id="user-menu"
+          ref={menu}
+          role="menu"
+          aria-label="Account"
+          onKeyDown={onMenuKeyDown}
+          className="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-1.5 shadow-lg"
+        >
+          <div className="flex items-center gap-3 px-3 py-3">
+            <Avatar name={user.name} className="size-10 text-sm" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
+              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+            </div>
+          </div>
+
+          <div role="separator" className="my-1 h-px bg-border" />
+
+          <Link href="/profile" role="menuitem" onClick={() => setOpen(false)} className={menuItemClass}>
+            <UserRound className="size-4 text-muted-foreground" aria-hidden="true" />
+            My Profile
+          </Link>
+
+          <div role="separator" className="my-1 h-px bg-border" />
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onLogout();
+            }}
+            className={`${menuItemClass} text-destructive`}
+          >
+            <LogOut className="size-4" aria-hidden="true" />
+            Log out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Navbar                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -160,7 +309,6 @@ export default function Navbar() {
             : { href: "/admin/complaints", label: "Staff console" },
         ]
       : []),
-    ...(currentUser ? [{ href: "/profile", label: `My profile (${currentUser.name})` }] : []),
   ];
   const [openAt, setOpenAt] = useState<string | null>(null);
   const menuOpen = openAt === pathname;
@@ -229,20 +377,7 @@ export default function Navbar() {
                   {currentUser?.role === "admin" ? "Admin" : "Staff"}
                 </span>
               )}
-              <Link
-                href="/profile"
-                aria-current={isActive("/profile") ? "page" : undefined}
-                className="hidden text-sm font-medium text-gray-700 hover:text-navy hover:underline sm:inline"
-              >
-                {currentUser.name}
-              </Link>
-              <button
-                type="button"
-                onClick={logout}
-                className="rounded-md border border-border px-3 py-2 text-sm text-gray-700 hover:bg-muted"
-              >
-                Log out
-              </button>
+              <UserMenu user={currentUser} onLogout={logout} />
             </>
           ) : (
             <>
