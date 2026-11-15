@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createSeed } from "@/lib/mockData";
 import type { User } from "@/types";
 import { normalizeEmail } from "./validation";
@@ -10,9 +10,14 @@ export type SessionUser = Omit<User, "passwordHash">;
 
 export type AuthResult = { ok: true } | { ok: false; error: string; field?: "email" };
 
+/** Login also hands back the signed-in user so the form can redirect staff/admin to the console. */
+export type LoginResult =
+  | { ok: true; user: SessionUser }
+  | { ok: false; error: string; field?: "email" };
+
 type AuthContextValue = {
   currentUser: SessionUser | null;
-  login: (email: string, password: string) => Promise<AuthResult>;
+  login: (email: string, password: string) => Promise<LoginResult>;
   register: (input: { name: string; email: string; password: string }) => Promise<AuthResult>;
   logout: () => void;
   updateProfile: (input: { name: string; phone: string; area: string }) => Promise<AuthResult>;
@@ -20,6 +25,7 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const SESSION_KEY = "mutiara-line:session";
 
 async function sha256Hex(text: string): Promise<string> {
   if (typeof crypto === "undefined" || !crypto.subtle) {
@@ -35,6 +41,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Lazy initialiser: createSeed() runs once, so later renders never reset users.
   const [users, setUsers] = useState<User[]>(() => createSeed().users);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+useEffect(() => {
+  try {
+    const saved = window.localStorage.getItem(SESSION_KEY);
+    if (saved) {
+      setCurrentUserId(saved);
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+}, []);
 
   const currentUser = useMemo<SessionUser | null>(() => {
     const user = users.find((u) => u.id === currentUserId);
@@ -57,7 +73,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return { ok: false, error: "This account is inactive. Please contact the project team." };
         }
         setCurrentUserId(user.id);
-        return { ok: true };
+
+try {
+  window.localStorage.setItem(SESSION_KEY, user.id);
+} catch {}
+
+const { passwordHash, ...safeUser } = user;
+void passwordHash;
+
+return {
+  ok: true,
+  user: safeUser,
+};
       } catch (err) {
         return { ok: false, error: err instanceof Error ? err.message : "Something went wrong. Please try again." };
       }
@@ -81,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           area: "", // not collected at sign-up; editable on the profile page
           active: true,
           createdAt: new Date().toISOString(),
+          permissions: [], // community accounts have no console permissions
         };
         setUsers((prev) =>
           prev.some((u) => normalizeEmail(u.email) === normalized) ? prev : [...prev, newUser],
@@ -93,7 +121,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [users],
   );
 
-  const logout = useCallback(() => setCurrentUserId(null), []);
+const logout = useCallback(() => {
+  setCurrentUserId(null);
+
+  try {
+    window.localStorage.removeItem(SESSION_KEY);
+  } catch {}
+}, []);
 
   const updateProfile = useCallback<AuthContextValue["updateProfile"]>(
   async ({ name, phone, area }) => {

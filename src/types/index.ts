@@ -79,6 +79,14 @@ export type Zone = {
 };
 
 export type UserRole = "community" | "staff" | "admin";
+export type Permission =
+  | "announcements"
+  | "complaints"
+  | "forum"
+  | "schedules"
+  | "closures"
+  | "feedback"
+  | "users";
 export type User = {
   id: string;
   name: string;
@@ -89,6 +97,7 @@ export type User = {
   area: string;
   active: boolean;
   createdAt: string;
+  permissions: Permission[];
 };
 
 export type ForumReply = {
@@ -173,6 +182,7 @@ export interface AppState {
   announcements: Announcement[];
   activities: Activity[];
   zones: Zone[];
+  closures: Closure[];
   forum: ForumPost[];
   feedback: Feedback[];
   feedbackSeq: number;
