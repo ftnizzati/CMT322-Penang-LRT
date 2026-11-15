@@ -2,10 +2,6 @@
 
 A community information portal for the Penang LRT Mutiara Line construction works. Residents and local businesses can check closures and detours, follow construction activity, discuss the project with neighbours, and submit and track complaints. The project team gets a staff console to respond to complaints and moderate the forum.
 
-> **Status:** front-end prototype. There is no backend yet: data lives in the browser (`localStorage`) and sign-in runs in memory. See [Prototype limitations](#prototype-limitations).
-
-<!-- Add a screenshot: ![Home page](docs/screenshots/home.png) -->
-
 ## Features
 
 **For the public**
@@ -62,8 +58,6 @@ The seed data in `src/lib/mockData.ts` includes sample accounts:
 | Staff | `staff@demo.my`, `farid@demo.my` |
 | Admin | `admin@demo.my` |
 
-Passwords are stored only as SHA-256 hashes in the seed file. Replace them with hashes of passwords of your choice, or list the demo passwords here, before sharing the project.
-
 ## Project structure
 
 ```
@@ -84,27 +78,6 @@ src/
 └── types/               # Shared TypeScript types
 ```
 
-## Prototype limitations
-
-This project is a front-end prototype, so some things work differently from a production system:
-
-- **No backend or database.** Forum posts, complaints and photos are saved in `localStorage` (`src/lib/store.ts`) and are lost when the browser data is cleared. Staff can reset to the sample data from the console.
-- **Sign-in is simulated.** Accounts are kept in memory (`AuthContext`), so registrations and profile changes reset on refresh. Passwords are hashed in the browser.
-- **Permission checks run in the browser.** Rules such as "only staff can moderate" and "only signed-in users can report" are enforced in the action functions (`src/features/*/actions.ts`), which is the layer to move to API routes when a backend is added.
-- **Photos are stored as compressed JPEG data in `localStorage`**, which has a small size limit.
-- **Seed data and dates** come from `src/lib/mockData.ts` and are generated relative to today.
-
-## Roadmap
-
-- Backend with a real database, server-side authentication and authorisation
-- File storage for photos
-- Interactive construction map, schedule and announcements pages (currently placeholders)
-- Email notifications for complaint updates
-
 ## Acknowledgements
 
 Built with Next.js. Project information is based on the public Penang LRT Mutiara Line project; see the [official website](https://laluanmutiara.mymrt.com.my/).
-
-## License
-
-Add a license for your project here (for example MIT), or remove this section.
