@@ -1,6 +1,6 @@
 export function StatusBadge({ status }: { status: string }) {
 
-  const styles = {
+  const styles: Record<string, string> = {
     Published:
       "bg-green-100 text-green-700",
 
@@ -13,7 +13,7 @@ export function StatusBadge({ status }: { status: string }) {
 
   return (
     <span
-      className={`rounded px-2 py-1 text-xs font-medium ${styles[status]}`}
+      className={`rounded px-2 py-1 text-xs font-medium ${styles[status] ?? "bg-gray-100 text-gray-700"}`}
     >
       {status}
     </span>

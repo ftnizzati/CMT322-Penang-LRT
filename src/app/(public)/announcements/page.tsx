@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import { useSession } from "@/lib/useAppState";
+import { formatDate } from "@/lib/format";
 import Skeleton from "@/components/shared/Skeleton";
 
 import Link from "next/link";
@@ -301,7 +302,7 @@ export default function Page() {
                   text-muted-foreground
                   ">
 
-                    {item.date}
+                    {formatDate(item.publishedAt)}
 
                   </span>
 
@@ -420,7 +421,7 @@ export default function Page() {
   </div>
 
   {
-    item.media?.length > 0 && (
+    (item.media?.length ?? 0) > 0 && (
 
       <div>
 

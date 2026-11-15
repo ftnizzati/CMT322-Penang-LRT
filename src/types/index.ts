@@ -22,6 +22,12 @@ export type AnnouncementCategory =
   | "Construction Schedule"
   | "General Announcement";
 
+export type AnnouncementMedia = {
+  url: string;
+  name: string;
+  type: "image" | "file";
+};
+
 export type Announcement = {
   id: string;
   title: string;
@@ -35,6 +41,8 @@ export type Announcement = {
   urgent: boolean;
   /** Neighbourhood used by the area filter. Omitted = project-wide. */
   area?: string;
+  /** Optional attachments shown under the announcement details. */
+  media?: AnnouncementMedia[];
 };
 
 export type Activity = {
