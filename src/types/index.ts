@@ -22,6 +22,12 @@ export type AnnouncementCategory =
   | "Construction Schedule"
   | "General Announcement";
 
+export type AnnouncementMedia = {
+  url: string;
+  name: string;
+  type: "image" | "file";
+};
+
 export type Announcement = {
   id: string;
   title: string;
@@ -35,6 +41,8 @@ export type Announcement = {
   urgent: boolean;
   /** Neighbourhood used by the area filter. Omitted = project-wide. */
   area?: string;
+  /** Optional attachments shown under the announcement details. */
+  media?: AnnouncementMedia[];
 };
 
 export type Activity = {
@@ -100,6 +108,16 @@ export type User = {
   permissions: Permission[];
 };
 
+export type ForumReportReason = "spam" | "inappropriate" | "harassment" | "misleading" | "other";
+
+/** One member's report of a discussion or reply (one report per account). */
+export type ForumReport = {
+  reporterId: string;
+  reason: ForumReportReason;
+  details?: string;
+  createdAt: string;
+};
+
 export type ForumReply = {
   id: string;
   authorId: string;
@@ -109,6 +127,7 @@ export type ForumReply = {
   official: boolean;
   reported: boolean;
   hidden: boolean;
+  reports?: ForumReport[];
 };
 
 export type ForumPost = {
@@ -122,6 +141,11 @@ export type ForumPost = {
   reported: boolean;
   hidden: boolean;
   replies: ForumReply[];
+  /** Optional photos (compressed JPEG data URLs). */
+  attachments?: FeedbackAttachment[];
+  /** Ids of the accounts that liked this discussion. */
+  likes?: string[];
+  reports?: ForumReport[];
 };
 
 export type FeedbackStatus = "Received" | "Under Review" | "In Progress" | "Resolved";
