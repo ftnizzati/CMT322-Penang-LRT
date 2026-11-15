@@ -421,7 +421,7 @@ export default function Page() {
   </div>
 
   {
-    (item.media?.length ?? 0) > 0 && (
+    item.media && item.media.length > 0 && (
 
       <div>
 
