@@ -9,10 +9,13 @@ export default function RequireStaff({
 }: {
   children: ReactNode;
 }) {
-  const { currentUser } = useAuth();
+  const { currentUser, authReady } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
+    // Wait until the saved login has been read, otherwise a logged-in user is bounced to /login.
+    if (!authReady) return;
+
     if (!currentUser) {
       router.replace("/login");
       return;
@@ -24,7 +27,7 @@ export default function RequireStaff({
     ) {
       router.replace("/");
     }
-  }, [currentUser, router]);
+  }, [currentUser, authReady, router]);
 
 
   if (!currentUser) {

@@ -10,15 +10,13 @@ export default function AdminGuard({
   children: React.ReactNode;
 }) {
 
-  const { currentUser } = useAuth();
+  const { currentUser, authReady } = useAuth();
   const router = useRouter();
 
-console.log(
- "AUTH CURRENT USER",
- currentUser
-);
-
   useEffect(() => {
+
+    // Wait until the saved login has been read, otherwise a logged-in user is bounced to /login.
+    if (!authReady) return;
 
     if (!currentUser) {
       router.replace("/login");
@@ -33,7 +31,7 @@ console.log(
       router.replace("/");
     }
 
-  }, [currentUser, router]);
+  }, [currentUser, authReady, router]);
 
 
   if (!currentUser) {

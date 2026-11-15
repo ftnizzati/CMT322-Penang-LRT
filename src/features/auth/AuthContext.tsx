@@ -17,6 +17,8 @@ export type LoginResult =
 
 type AuthContextValue = {
   currentUser: SessionUser | null;
+  /** false until the saved login (if any) has been read from the browser. Guards must wait for this before redirecting. */
+  authReady: boolean;
   login: (email: string, password: string) => Promise<LoginResult>;
   register: (input: { name: string; email: string; password: string }) => Promise<AuthResult>;
   logout: () => void;
@@ -41,16 +43,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Lazy initialiser: createSeed() runs once, so later renders never reset users.
   const [users, setUsers] = useState<User[]>(() => createSeed().users);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-useEffect(() => {
-  try {
-    const saved = window.localStorage.getItem(SESSION_KEY);
-    if (saved) {
-      setCurrentUserId(saved);
+  const [authReady, setAuthReady] = useState(false);
+
+  // Restore the saved login after hydration. `authReady` flips in the same batch, so guards never
+  // see "logged out" for a user who is actually logged in (child effects run before this one).
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(SESSION_KEY);
+      if (saved) {
+        setCurrentUserId(saved);
+      }
+    } catch {
+      // Ignore storage errors.
     }
-  } catch {
-    // Ignore storage errors.
-  }
-}, []);
+    setAuthReady(true);
+  }, []);
 
   const currentUser = useMemo<SessionUser | null>(() => {
     const user = users.find((u) => u.id === currentUserId);
@@ -163,8 +170,8 @@ const changePassword = useCallback<AuthContextValue["changePassword"]>(
 );
 
   const value = useMemo(
-    () => ({ currentUser, login, register, logout, updateProfile, changePassword }),
-    [currentUser, login, register, logout, updateProfile, changePassword],
+    () => ({ currentUser, authReady, login, register, logout, updateProfile, changePassword }),
+    [currentUser, authReady, login, register, logout, updateProfile, changePassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

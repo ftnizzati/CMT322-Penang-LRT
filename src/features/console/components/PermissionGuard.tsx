@@ -47,10 +47,6 @@ const user = currentUser;
     hasAccess,
   ]);
 
-console.log("CURRENT USER", user);
-console.log("CHECK PERMISSION", permission);
-console.log("HAS ACCESS", hasAccess);
-
   if (
     user &&
     !hasAccess
