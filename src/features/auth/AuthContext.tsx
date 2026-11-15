@@ -8,14 +8,16 @@ import { normalizeEmail } from "./validation";
 /** What the UI may see: never includes the password hash. */
 export type SessionUser = Omit<User, "passwordHash">;
 
-//export type AuthResult = { ok: true } | { ok: false; error: string; field?: "email" };
-export type AuthResult =
-  | { ok: true; user: SessionUser; }
+export type AuthResult = { ok: true } | { ok: false; error: string; field?: "email" };
+
+/** Login also hands back the signed-in user so the form can redirect staff/admin to the console. */
+export type LoginResult =
+  | { ok: true; user: SessionUser }
   | { ok: false; error: string; field?: "email" };
 
 type AuthContextValue = {
   currentUser: SessionUser | null;
-  login: (email: string, password: string) => Promise<AuthResult>;
+  login: (email: string, password: string) => Promise<LoginResult>;
   register: (input: { name: string; email: string; password: string }) => Promise<AuthResult>;
   logout: () => void;
   updateProfile: (input: { name: string; phone: string; area: string }) => Promise<AuthResult>;
@@ -77,6 +79,7 @@ try {
 } catch {}
 
 const { passwordHash, ...safeUser } = user;
+void passwordHash;
 
 return {
   ok: true,
@@ -105,6 +108,7 @@ return {
           area: "", // not collected at sign-up; editable on the profile page
           active: true,
           createdAt: new Date().toISOString(),
+          permissions: [], // community accounts have no console permissions
         };
         setUsers((prev) =>
           prev.some((u) => normalizeEmail(u.email) === normalized) ? prev : [...prev, newUser],

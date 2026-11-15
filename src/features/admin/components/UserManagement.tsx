@@ -254,9 +254,9 @@ export default function UserManagement() {
       <div className="flex flex-wrap gap-1">
 
         {
-          user.permissions.length > 0 ? (
+          (user.permissions ?? []).length > 0 ? (
 
-            user.permissions.map((permission)=>(
+            (user.permissions ?? []).map((permission)=>(
 
               <span
                 key={permission}

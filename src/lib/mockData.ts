@@ -1,7 +1,9 @@
 import { Closure, Announcement, Activity } from "@/types";
 import type { AppState } from '@/types/index'
 
-export const STORE_VERSION = 1
+// Bumped to 2 when users gained `permissions` and the state gained `closures`,
+// so browsers holding data saved in the old shape are re-seeded instead of crashing.
+export const STORE_VERSION = 2
 
 function at(offsetDays: number, hour = 9, minute = 0) {
   const d = new Date()

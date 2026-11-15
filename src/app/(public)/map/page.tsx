@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { MapExplorer } from "@/features/map/map-explorer";
 
 export const metadata = {
@@ -14,7 +15,10 @@ export default function Page() {
         Find out which areas are affected by Mutiara Line construction. Search any road or place, plan your trip by
         car, motorcycle, public transport or on foot, and check closures and alternative routes along the way.
       </p>
-      <MapExplorer />
+      {/* MapExplorer reads ?zone= via useSearchParams, which must sit inside a Suspense boundary. */}
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-muted" aria-busy="true" />}>
+        <MapExplorer />
+      </Suspense>
     </div>
   );
 }

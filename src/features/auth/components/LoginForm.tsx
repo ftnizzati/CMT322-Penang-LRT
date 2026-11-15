@@ -30,9 +30,10 @@ export default function LoginForm() {
     if (submitting) return;
     setFormError(null);
 
-    const next: Errors = { email: validateEmail(email), password: validatePasswordPresent(password) };
-    setErrors(next);
-    const firstInvalid = next.email ? "login-email" : next.password ? "login-password" : null;
+    // Not named `next`: that would shadow the ?next= redirect target used after login below.
+    const fieldErrors: Errors = { email: validateEmail(email), password: validatePasswordPresent(password) };
+    setErrors(fieldErrors);
+    const firstInvalid = fieldErrors.email ? "login-email" : fieldErrors.password ? "login-password" : null;
     if (firstInvalid) {
       document.getElementById(firstInvalid)?.focus();
       return;
