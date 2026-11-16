@@ -15,7 +15,7 @@ type Errors = { email?: string; password?: string };
 export default function LoginForm() {
  const router = useRouter();
   const searchParams = useSearchParams();
-  const next = safeNext(searchParams.get("next"));
+  const nextPath = safeNext(searchParams.get("next"));
   const { currentUser, login, logout } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,9 +30,9 @@ export default function LoginForm() {
     if (submitting) return;
     setFormError(null);
 
-    const next: Errors = { email: validateEmail(email), password: validatePasswordPresent(password) };
-    setErrors(next);
-    const firstInvalid = next.email ? "login-email" : next.password ? "login-password" : null;
+    const fieldErrors: Errors = { email: validateEmail(email), password: validatePasswordPresent(password) };
+    setErrors(fieldErrors);
+    const firstInvalid = fieldErrors.email ? "login-email" : fieldErrors.password ? "login-password" : null;
     if (firstInvalid) {
       document.getElementById(firstInvalid)?.focus();
       return;
@@ -51,8 +51,8 @@ if (result.ok) {
   } else {
 
     const target =
-      typeof next === "string" && next.startsWith("/")
-        ? next
+      typeof nextPath === "string" && nextPath.startsWith("/")
+        ? nextPath
         : "/";
 
     router.push(target);
@@ -68,7 +68,7 @@ if (result.ok) {
     return (
       <AuthShell title="You're logged in" description={`Signed in as ${currentUser.name} (${currentUser.email}).`}>
         <div className="flex flex-col gap-3 sm:flex-row">
-         <Link href={next ?? "/"} className="btn btn-primary h-10 flex-1">Go to homepage</Link>
+       <Link href={nextPath ?? "/"} className="btn btn-primary h-10 flex-1">Go to homepage</Link>
           <button type="button" onClick={logout} className="btn btn-outline h-10 flex-1">Log out</button>
         </div>
       </AuthShell>

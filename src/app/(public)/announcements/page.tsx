@@ -12,6 +12,7 @@ import { useSession } from "@/lib/useAppState";
 import Skeleton from "@/components/shared/Skeleton";
 
 import Link from "next/link";
+import { formatDateTime } from "@/lib/datetime";
 
 const categories = [
   "All",
@@ -301,7 +302,7 @@ export default function Page() {
                   text-muted-foreground
                   ">
 
-                    {item.date}
+                    {item.date ?? formatDateTime(item.publishedAt)}
 
                   </span>
 
@@ -419,59 +420,25 @@ export default function Page() {
 
   </div>
 
-  {
-    item.media?.length > 0 && (
-
-      <div>
-
-        <h3 className="font-semibold mb-3">
-          Attachments
-        </h3>
-
-
-        <div className="grid gap-3 md:grid-cols-2">
-
-          {
-            item.media.map((file)=>(
-              
-              <div
-                key={file.url}
-                className="rounded-lg border p-3"
-              >
-
-                {
-                  file.type === "image" && (
-
-                    <img
-                      src={file.url}
-                      alt={file.name}
-                      className="
-                      rounded-lg
-                      w-full
-                      object-cover
-                      "
-                    />
-
-                  )
-                }
-
-
-                <p className="mt-2 text-sm">
-                  {file.name}
-                </p>
-
-              </div>
-
-            ))
-          }
-
-        </div>
-
-
+  {item.media && item.media.length > 0 && (
+    <div>
+      <h3 className="mb-3 font-semibold">Attachments</h3>
+      <div className="grid gap-3 md:grid-cols-2">
+        {item.media.map((file) => (
+          <div key={file.url} className="rounded-lg border p-3">
+            {file.type === "image" && (
+              <img
+                src={file.url}
+                alt={file.name}
+                className="w-full rounded-lg object-cover"
+              />
+            )}
+            <p className="mt-2 text-sm">{file.name}</p>
+          </div>
+        ))}
       </div>
-
-    )
-  }
+    </div>
+  )}
 
   {(() => {
 

@@ -7,7 +7,6 @@ import { AlertTriangle, CalendarClock, FileEdit, HardHat, Plus, Clock3, MapPin }
 import Skeleton from "@/components/shared/Skeleton";
 import { useSession } from "@/lib/useAppState";
 
-import DashboardCards from "./DashboardCards";
 import ComplaintAnalytics from "./ComplaintAnalytics";
 import RecentActivity from "./RecentActivity";
 import QuickActions from "./QuickActions";
@@ -16,7 +15,7 @@ import QuickActions from "./QuickActions";
 const ROUTES = {
   announcements: "/admin/announcements",
   createAnnouncement: "/admin/announcements/create",
-  schedule: "/admin/schedule",
+  schedule: "/admin/schedules",
 };
 
 const DAY = 86_400_000;
@@ -32,7 +31,7 @@ function greeting() {
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
-export default function AdminDashboard() {
+export default function DashboardOverview() {
   const { ready, state } = useSession();
 
   const today = useMemo(() => dayStart(new Date()), []);
@@ -163,9 +162,6 @@ export default function AdminDashboard() {
           </Link>
         ))}
       </section>
-
-      {/* Existing summary cards */}
-      <DashboardCards />
 
       {/* This week's works */}
       <section aria-label="Works this week" className="rounded-xl border bg-card p-4 shadow-xs sm:p-5">

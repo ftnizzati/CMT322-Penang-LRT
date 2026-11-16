@@ -65,7 +65,7 @@ export default function RegisterForm() {
 
   if (createdName) {
     return (
-      <AuthShell title="Account created">
+      <AuthShell title="Account created" description="Your account is ready to use.">
         <div role="status" className="flex items-start gap-3 rounded-md border border-secondary/30 bg-accent px-4 py-3 text-sm text-accent-foreground">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>

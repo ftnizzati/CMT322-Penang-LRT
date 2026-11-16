@@ -8,14 +8,17 @@ import { normalizeEmail } from "./validation";
 /** What the UI may see: never includes the password hash. */
 export type SessionUser = Omit<User, "passwordHash">;
 
-//export type AuthResult = { ok: true } | { ok: false; error: string; field?: "email" };
 export type AuthResult =
-  | { ok: true; user: SessionUser; }
+  | { ok: true }
+  | { ok: false; error: string; field?: "email" };
+export type LoginResult =
+  | { ok: true; user: SessionUser }
   | { ok: false; error: string; field?: "email" };
 
 type AuthContextValue = {
   currentUser: SessionUser | null;
-  login: (email: string, password: string) => Promise<AuthResult>;
+  isReady: boolean;
+  login: (email: string, password: string) => Promise<LoginResult>;
   register: (input: { name: string; email: string; password: string }) => Promise<AuthResult>;
   logout: () => void;
   updateProfile: (input: { name: string; phone: string; area: string }) => Promise<AuthResult>;
@@ -39,16 +42,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Lazy initialiser: createSeed() runs once, so later renders never reset users.
   const [users, setUsers] = useState<User[]>(() => createSeed().users);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-useEffect(() => {
-  try {
-    const saved = window.localStorage.getItem(SESSION_KEY);
-    if (saved) {
-      setCurrentUserId(saved);
+  const [isReady, setIsReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(SESSION_KEY);
+      if (saved) {
+        setCurrentUserId(saved);
+      }
+    } catch {
+      // Storage can be unavailable in private browsing.
+    } finally {
+      setIsReady(true);
     }
-  } catch {
-    // Ignore storage errors.
-  }
-}, []);
+  }, []);
 
   const currentUser = useMemo<SessionUser | null>(() => {
     const user = users.find((u) => u.id === currentUserId);
@@ -71,17 +78,15 @@ useEffect(() => {
           return { ok: false, error: "This account is inactive. Please contact the project team." };
         }
         setCurrentUserId(user.id);
+        setIsReady(true);
+        try {
+          window.localStorage.setItem(SESSION_KEY, user.id);
+        } catch {
+          // Keep the in-memory session even when storage is unavailable.
+        }
 
-try {
-  window.localStorage.setItem(SESSION_KEY, user.id);
-} catch {}
-
-const { passwordHash, ...safeUser } = user;
-
-return {
-  ok: true,
-  user: safeUser,
-};
+        const { passwordHash, ...safeUser } = user;
+        return { ok: true, user: safeUser };
       } catch (err) {
         return { ok: false, error: err instanceof Error ? err.message : "Something went wrong. Please try again." };
       }
@@ -105,6 +110,7 @@ return {
           area: "", // not collected at sign-up; editable on the profile page
           active: true,
           createdAt: new Date().toISOString(),
+          permissions: [],
         };
         setUsers((prev) =>
           prev.some((u) => normalizeEmail(u.email) === normalized) ? prev : [...prev, newUser],
@@ -117,13 +123,14 @@ return {
     [users],
   );
 
-const logout = useCallback(() => {
-  setCurrentUserId(null);
-
-  try {
-    window.localStorage.removeItem(SESSION_KEY);
-  } catch {}
-}, []);
+  const logout = useCallback(() => {
+    setCurrentUserId(null);
+    try {
+      window.localStorage.removeItem(SESSION_KEY);
+    } catch {
+      // The in-memory session is still cleared.
+    }
+  }, []);
 
   const updateProfile = useCallback<AuthContextValue["updateProfile"]>(
   async ({ name, phone, area }) => {
@@ -159,8 +166,8 @@ const changePassword = useCallback<AuthContextValue["changePassword"]>(
 );
 
   const value = useMemo(
-    () => ({ currentUser, login, register, logout, updateProfile, changePassword }),
-    [currentUser, login, register, logout, updateProfile, changePassword],
+    () => ({ currentUser, isReady, login, register, logout, updateProfile, changePassword }),
+    [currentUser, isReady, login, register, logout, updateProfile, changePassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -28,6 +28,16 @@ export type Faq = {
   link?: { href: string; label: string };
 };
 
+export type Situation = {
+  id: string;
+  label: string;
+  hint: string;
+  urgent?: boolean;
+  action:
+    | { type: "topic"; category: FaqCategory }
+    | { type: "link" | "external"; href: string };
+};
+
 export const FAQS: Faq[] = [
   {
     id: "q1",

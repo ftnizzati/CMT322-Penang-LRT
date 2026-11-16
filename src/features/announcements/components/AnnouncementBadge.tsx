@@ -1,6 +1,7 @@
-export function StatusBadge({ status }: { status: string }) {
+type AnnouncementStatus = "Published" | "Draft" | "Archived";
 
-  const styles = {
+export function StatusBadge({ status }: { status: AnnouncementStatus }) {
+  const styles: Record<AnnouncementStatus, string> = {
     Published:
       "bg-green-100 text-green-700",
 

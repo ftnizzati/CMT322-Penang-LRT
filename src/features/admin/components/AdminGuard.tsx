@@ -10,15 +10,11 @@ export default function AdminGuard({
   children: React.ReactNode;
 }) {
 
-  const { currentUser } = useAuth();
+  const { currentUser, isReady } = useAuth();
   const router = useRouter();
 
-console.log(
- "AUTH CURRENT USER",
- currentUser
-);
-
   useEffect(() => {
+    if (!isReady) return;
 
     if (!currentUser) {
       router.replace("/login");
@@ -33,10 +29,10 @@ console.log(
       router.replace("/");
     }
 
-  }, [currentUser, router]);
+  }, [currentUser, isReady, router]);
 
 
-  if (!currentUser) {
+  if (!isReady || !currentUser) {
     return (
       <p className="text-sm text-muted-foreground">
         Checking access...

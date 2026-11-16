@@ -35,6 +35,8 @@ export type Announcement = {
   urgent: boolean;
   /** Neighbourhood used by the area filter. Omitted = project-wide. */
   area?: string;
+  date?: string;
+  media?: { url: string; name: string; type: "image" | "file" }[];
 };
 
 export type Activity = {
