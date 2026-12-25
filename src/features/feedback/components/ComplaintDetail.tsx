@@ -28,8 +28,8 @@ export default function ComplaintDetail({ reference, mode = "public" }: { refere
   const needsRead = isOwner && !!complaint?.unreadByUser;
 
   useEffect(() => {
-    if (needsRead && complaint) markComplaintRead(complaint.ref, user);
-  }, [needsRead, complaint, user]);
+    if (needsRead && complaint) void markComplaintRead(complaint.ref);
+  }, [needsRead, complaint]);
 
   const backHref = mode === "staff" ? "/admin/complaints" : "/my-complaints";
   const backLabel = mode === "staff" ? "All complaints" : "My complaints";
@@ -179,10 +179,15 @@ function FollowUpForm({ complaint, user }: { complaint: Feedback; user: SessionU
   const [sent, setSent] = useState(false);
   const resolved = complaint.status === "Resolved";
 
-  function onSubmit(event: React.FormEvent) {
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (busy) return;
     setSent(false);
-    const result = addFollowUp(complaint.ref, message, user);
+    setBusy(true);
+    const result = await addFollowUp(complaint.ref, message);
+    setBusy(false);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -210,7 +215,7 @@ function FollowUpForm({ complaint, user }: { complaint: Feedback; user: SessionU
           {resolved ? "Message sent." : "Your message was sent to the project team."}
         </p>
       )}
-      <button type="submit" className="btn btn-primary h-10 self-start">
+      <button type="submit" disabled={busy} className="btn btn-primary h-10 self-start disabled:opacity-60">
         <Send className="size-4" aria-hidden="true" />
         {resolved ? "Reopen this complaint" : "Send follow-up"}
       </button>
@@ -230,8 +235,8 @@ function AssignSelect({ complaint, staff, actor }: { complaint: Feedback; staff:
       <select
         aria-label="Assign to a project officer"
         value={complaint.assignedTo ?? ""}
-        onChange={(e) => {
-          const result = assignComplaint(complaint.ref, e.target.value, actor);
+        onChange={async (e) => {
+          const result = await assignComplaint(complaint.ref, e.target.value);
           setError(result.ok ? "" : result.error);
         }}
         className={inputClass}
@@ -258,11 +263,11 @@ function StaffResponseForm({ complaint, staff }: { complaint: Feedback; staff: S
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  function onSubmit(event: React.FormEvent) {
+  async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setSent(false);
     setBusy(true);
-    const result = respondToComplaint(complaint.ref, { message, status }, staff);
+    const result = await respondToComplaint(complaint.ref, { message, status });
     setBusy(false);
     if (!result.ok) {
       setError(result.error);

@@ -1,0 +1,367 @@
+// Mutiara Line Community Portal - database tables
+// Based on the data types in src/types/index.ts and src/lib/reports.ts
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Users and sessions ----------
+
+enum UserRole {
+  community
+  staff
+  admin
+}
+
+enum Permission {
+  announcements
+  complaints
+  forum
+  schedules
+  closures
+  feedback
+  users
+}
+
+model User {
+  id           String       @id @default(cuid())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         UserRole     @default(community)
+  phone        String?
+  area         String       @default("")
+  active       Boolean      @default(true)
+  permissions  Permission[]
+  createdAt    DateTime     @default(now())
+
+  sessions           Session[]
+  complaints         Complaint[]       @relation("ComplaintOwner")
+  assignedComplaints Complaint[]       @relation("ComplaintAssignee")
+  complaintEvents    ComplaintEvent[]
+  forumPosts         ForumPost[]
+  forumReplies       ForumReply[]
+  forumLikes         ForumLike[]
+  forumFlags         ForumFlag[]
+  communityReports   CommunityReport[] @relation("ReportAuthor")
+  reviewedReports    CommunityReport[] @relation("ReportReviewer")
+  reportVotes        ReportVote[]
+  updatedActivities  Activity[]
+  updatedFaqs        Faq[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ---------- Announcements, schedule and map ----------
+
+enum AnnouncementStatus {
+  Published
+  Draft
+}
+
+model Announcement {
+  id           String              @id @default(cuid())
+  title        String
+  category     String
+  location     String
+  affectedArea String
+  description  String
+  status       AnnouncementStatus  @default(Draft)
+  urgent       Boolean             @default(false)
+  area         String?
+  publishedAt  DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  media        AnnouncementMedia[]
+  zones        Zone[]
+}
+
+model AnnouncementMedia {
+  id             String       @id @default(cuid())
+  url            String
+  name           String
+  type           String // "image" or "file"
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@index([announcementId])
+}
+
+model Activity {
+  id              String   @id @default(cuid())
+  title           String
+  location        String
+  roads           String
+  description     String
+  startDate       DateTime @db.Date
+  endDate         DateTime @db.Date
+  timeWindow      String
+  status          String // "Ongoing", "Upcoming" or "Completed"
+  area            String?
+  updatedAt       DateTime @default(now()) @updatedAt
+  lastUpdatedById String?
+  lastUpdatedBy   User?    @relation(fields: [lastUpdatedById], references: [id])
+}
+
+enum ZoneType {
+  road_closure @map("road-closure")
+  pedestrian
+  business
+  construction
+}
+
+// Map zones. Road closures on the public map and admin pages come from this table.
+model Zone {
+  id               String         @id @default(cuid())
+  name             String
+  type             ZoneType
+  area             String
+  lat              Float
+  lng              Float
+  description      String
+  startDate        DateTime       @db.Date
+  endDate          DateTime       @db.Date
+  alternativeRoute String?
+  announcements    Announcement[]
+}
+
+// ---------- Community road reports ----------
+
+enum Impact {
+  full
+  partial
+  unknown
+}
+
+enum Vote {
+  confirm
+  dispute
+}
+
+enum ReviewDecision {
+  approved
+  rejected
+}
+
+model CommunityReport {
+  id               String          @id @default(cuid())
+  type             ZoneType
+  roadName         String
+  area             String
+  lat              Float
+  lng              Float
+  impact           Impact          @default(unknown)
+  description      String
+  observedOn       DateTime        @db.Date
+  expectedEnd      DateTime?       @db.Date
+  alternativeRoute String?
+  photo            String?
+  createdAt        DateTime        @default(now())
+  authorId         String
+  author           User            @relation("ReportAuthor", fields: [authorId], references: [id])
+  decision         ReviewDecision?
+  remark           String?
+  reviewedById     String?
+  reviewedBy       User?           @relation("ReportReviewer", fields: [reviewedById], references: [id])
+  reviewedAt       DateTime?
+  votes            ReportVote[]
+}
+
+model ReportVote {
+  reportId String
+  userId   String
+  vote     Vote
+  report   CommunityReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([reportId, userId])
+}
+
+// ---------- Complaints ----------
+
+enum ComplaintStatus {
+  Received
+  UnderReview @map("Under Review")
+  InProgress  @map("In Progress")
+  Resolved
+}
+
+enum ComplaintEventType {
+  submitted
+  assigned
+  status
+  response
+  followup
+}
+
+model Complaint {
+  id           String                @id @default(cuid())
+  number       Int                   @unique @default(autoincrement()) // used to build ref
+  ref          String?               @unique // e.g. MUT-2026-1007
+  title        String
+  category     String
+  location     String
+  description  String
+  incidentDate DateTime              @db.Date
+  submittedAt  DateTime              @default(now())
+  status       ComplaintStatus       @default(Received)
+  unreadByUser Boolean               @default(false)
+  contactEmail String?
+  contactPhone String?
+  userId       String
+  user         User                  @relation("ComplaintOwner", fields: [userId], references: [id])
+  assignedToId String?
+  assignedTo   User?                 @relation("ComplaintAssignee", fields: [assignedToId], references: [id])
+  timeline     ComplaintEvent[]
+  attachments  ComplaintAttachment[]
+
+  @@index([userId])
+}
+
+model ComplaintEvent {
+  id          String             @id @default(cuid())
+  complaintId String
+  complaint   Complaint          @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  type        ComplaintEventType
+  at          DateTime           @default(now())
+  byId        String
+  by          User               @relation(fields: [byId], references: [id])
+  status      ComplaintStatus?
+  message     String?
+
+  @@index([complaintId])
+}
+
+model ComplaintAttachment {
+  id          String    @id @default(cuid())
+  name        String
+  dataUrl     String
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId])
+}
+
+// ---------- Forum ----------
+
+enum FlagReason {
+  spam
+  inappropriate
+  harassment
+  misleading
+  other
+}
+
+model ForumPost {
+  id          String            @id @default(cuid())
+  title       String
+  category    String
+  body        String
+  createdAt   DateTime          @default(now())
+  reported    Boolean           @default(false)
+  hidden      Boolean           @default(false)
+  authorId    String
+  author      User              @relation(fields: [authorId], references: [id])
+  replies     ForumReply[]
+  attachments ForumAttachment[]
+  likes       ForumLike[]
+  flags       ForumFlag[]
+}
+
+model ForumReply {
+  id        String      @id @default(cuid())
+  body      String
+  createdAt DateTime    @default(now())
+  official  Boolean     @default(false)
+  reported  Boolean     @default(false)
+  hidden    Boolean     @default(false)
+  postId    String
+  post      ForumPost   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User        @relation(fields: [authorId], references: [id])
+  flags     ForumFlag[]
+
+  @@index([postId])
+}
+
+model ForumAttachment {
+  id         String    @id @default(cuid())
+  name       String
+  dataUrl    String
+  postId     String
+  post       ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  mimeType   String
+  fileSize   Int // bytes
+  uploadedAt DateTime  @default(now())
+
+  @@index([postId])
+}
+
+model ForumLike {
+  postId String
+  userId String
+  post   ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+}
+
+// A user's report of a post or a reply (fill in exactly one of postId / replyId)
+model ForumFlag {
+  id         String      @id @default(cuid())
+  reason     FlagReason
+  details    String?
+  createdAt  DateTime    @default(now())
+  reporterId String
+  reporter   User        @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  postId     String?
+  post       ForumPost?  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  replyId    String?
+  reply      ForumReply? @relation(fields: [replyId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, postId])
+  @@unique([reporterId, replyId])
+}
+
+// ---------- FAQs and stations ----------
+
+model Faq {
+  id          String   @id @default(cuid())
+  category    String
+  question    String
+  answer      String
+  keywords    String[]
+  linkHref    String?
+  linkLabel   String?
+  updatedAt   DateTime @default(now()) @updatedAt
+  updatedById String?
+  updatedBy   User?    @relation(fields: [updatedById], references: [id])
+}
+
+enum StationStatus {
+  open
+  under_construction @map("under-construction")
+  planned
+}
+
+model Station {
+  id         String        @id @default(cuid())
+  name       String
+  lat        Float
+  lng        Float
+  status     StationStatus @default(planned)
+  facilities String[]
+}
