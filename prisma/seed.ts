@@ -1,0 +1,126 @@
+import "dotenv/config";
+import bcrypt from "bcryptjs";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../src/generated/prisma/client";
+import { createSeed } from "../src/lib/mockData";
+import { SAMPLE_STATIONS } from "../src/lib/sample-data";
+import { FAQS } from "../src/features/faq/data";
+
+const db = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DIRECT_URL! }),
+});
+
+async function main() {
+  const password = process.env.SEED_PASSWORD;
+  if (!password || password.length < 10) {
+    throw new Error("Add SEED_PASSWORD (at least 10 characters) to your .env file first.");
+  }
+  const passwordHash = await bcrypt.hash(password, 12);
+  const seed = createSeed();
+
+  for (const u of seed.users) {
+    const data = {
+      id: u.id,
+      name: u.name,
+      email: u.email.toLowerCase(),
+      passwordHash,
+      role: u.role,
+      phone: u.phone,
+      area: u.area,
+      active: u.active,
+      permissions: u.permissions,
+    };
+    await db.user.upsert({ where: { email: data.email }, update: {}, create: data });
+  }
+
+  for (const a of seed.announcements) {
+    const data = {
+      id: a.id,
+      title: a.title,
+      category: a.category,
+      location: a.location,
+      affectedArea: a.affectedArea,
+      description: a.description,
+      status: a.status,
+      urgent: a.urgent,
+      area: a.area,
+      publishedAt: new Date(a.publishedAt),
+    };
+    await db.announcement.upsert({ where: { id: a.id }, update: {}, create: data });
+  }
+
+  for (const a of seed.activities) {
+    const data = {
+      id: a.id,
+      title: a.title,
+      location: a.location,
+      roads: a.roads,
+      description: a.description,
+      timeWindow: a.timeWindow,
+      status: a.status,
+      area: a.area,
+      startDate: new Date(a.startDate),
+      endDate: new Date(a.endDate),
+    };
+    await db.activity.upsert({ where: { id: a.id }, update: {}, create: data });
+  }
+
+  for (const z of seed.zones) {
+    const data = {
+      id: z.id,
+      name: z.name,
+      type: z.type === "road-closure" ? ("road_closure" as const) : z.type,
+      area: z.area,
+      lat: z.lat,
+      lng: z.lng,
+      description: z.description,
+      startDate: new Date(z.startDate),
+      endDate: new Date(z.endDate),
+      alternativeRoute: z.alternativeRoute,
+      announcements: {
+        connect: z.announcementIds
+          .filter((id) => seed.announcements.some((a) => a.id === id))
+          .map((id) => ({ id })),
+      },
+    };
+    await db.zone.upsert({ where: { id: z.id }, update: {}, create: data });
+  }
+
+  for (const s of SAMPLE_STATIONS) {
+    const data = {
+      id: s.id,
+      name: s.name,
+      lat: s.lat,
+      lng: s.lng,
+      status: s.status === "under-construction" ? ("under_construction" as const) : s.status,
+      facilities: s.facilities ?? [],
+    };
+    await db.station.upsert({ where: { id: s.id }, update: {}, create: data });
+  }
+
+  for (const f of FAQS) {
+    const data = {
+      id: f.id,
+      category: f.category,
+      question: f.question,
+      answer: f.answer,
+      keywords: f.keywords ?? [],
+      linkHref: f.link?.href,
+      linkLabel: f.link?.label,
+    };
+    await db.faq.upsert({ where: { id: f.id }, update: {}, create: data });
+  }
+
+  console.log(
+    `Done: ${await db.user.count()} users, ${await db.announcement.count()} announcements, ` +
+      `${await db.activity.count()} activities, ${await db.zone.count()} zones, ` +
+      `${await db.station.count()} stations, ${await db.faq.count()} FAQs.`,
+  );
+}
+
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => db.$disconnect());
