@@ -30,7 +30,7 @@ async function main() {
       active: u.active,
       permissions: u.permissions,
     };
-    await db.user.upsert({ where: { email: data.email }, update: {}, create: data });
+    await db.user.upsert({ where: { email: data.email }, update: { passwordHash }, create: data });
   }
 
   for (const a of seed.announcements) {
