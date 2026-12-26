@@ -80,7 +80,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     setCurrentUser(null);
-    void logoutAction();
+    // Try once more if the first request fails, so the server session does not stay open.
+    logoutAction().catch(() =>
+      logoutAction().catch((error) => console.error("Logout failed", error)),
+    );
   }, []);
 
   const updateProfile = useCallback<AuthContextValue["updateProfile"]>(async (input) => {

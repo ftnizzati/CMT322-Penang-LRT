@@ -8,6 +8,7 @@ type Snapshot = { userId: string | null; complaints: Feedback[]; team: User[] };
 
 const EMPTY: Snapshot = { userId: null, complaints: [], team: [] };
 let snapshot = EMPTY;
+let loadedAt = 0;
 let loading: { userId: string; promise: Promise<void> } | null = null;
 const listeners = new Set<() => void>();
 
@@ -22,14 +23,20 @@ export function subscribeComplaints(listener: () => void) {
 }
 
 function load(userId: string) {
+  let failed = false;
   const promise: Promise<void> = listComplaintsAction()
     .catch((error) => {
       console.error("Could not load complaints", error);
-      return { complaints: snapshot.userId === userId ? snapshot.complaints : [], team: [] as User[] };
+      failed = true;
+      return {
+        complaints: snapshot.userId === userId ? snapshot.complaints : [],
+        team: snapshot.userId === userId ? snapshot.team : ([] as User[]),
+      };
     })
     .then((data) => {
       if (loading?.promise !== promise) return; // a newer request has replaced this one
       loading = null;
+      if (!failed) loadedAt = Date.now();
       snapshot = { userId, ...data };
       listeners.forEach((l) => l());
     });
@@ -39,6 +46,8 @@ function load(userId: string) {
 
 /** Fetch for this user, sharing a request that is already on its way. */
 export function refreshComplaints(userId: string) {
+  // Window focus fires often; reuse a list that was loaded a moment ago.
+  if (snapshot.userId === userId && Date.now() - loadedAt < 15_000) return Promise.resolve();
   return loading?.userId === userId ? loading.promise : load(userId);
 }
 

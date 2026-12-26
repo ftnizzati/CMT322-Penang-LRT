@@ -1,23 +1,31 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Upload } from "lucide-react";
 
 import FormField, { inputClass } from "@/components/shared/FormField";
 import Skeleton from "@/components/shared/Skeleton";
-import { useSession } from "@/lib/useAppState";
+
+import type { Announcement } from "@/types";
+import { getAdminAnnouncements, updateAnnouncement } from "../server";
 
 export default function AnnouncementDetail({
   id,
 }: {
   id: string;
 }) {
-  const { ready, state } = useSession();
+  const [announcement, setAnnouncement] = useState<Announcement>();
+  const [ready, setReady] = useState(false);
 
-  const announcement = useMemo(() => {
-    return state?.announcements.find((a) => a.id === id);
-  }, [state, id]);
+  useEffect(() => {
+    getAdminAnnouncements()
+      .then((data) => {
+        setAnnouncement(data.find((a) => a.id === id)); // pick the one in the address
+      })
+      .catch(() => setAnnouncement(undefined))
+      .finally(() => setReady(true));
+  }, [id]);                                           // run again if the id changes
 
 
   const [title, setTitle] = useState("");
@@ -30,6 +38,7 @@ export default function AnnouncementDetail({
 
   const [preview, setPreview] = useState("");
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
 
 
   // Load announcement data after state is available
@@ -45,6 +54,26 @@ export default function AnnouncementDetail({
     }
   }, [announcement]);
 
+
+  async function handleSave() {
+    if (saving) return;
+    setSaving(true);
+    setSaved(false);
+    try {
+      const result = await updateAnnouncement(id, {
+        title, category, location, affectedArea, description, status, urgent,
+      });
+      if (!result.ok) {
+        alert(result.error);
+        return;
+      }
+      setSaved(true);
+    } catch {
+      alert("Could not save the announcement. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   if (!ready) {
     return <Skeleton className="h-96" />;
@@ -317,7 +346,8 @@ export default function AnnouncementDetail({
           <button
             type="button"
             className="btn btn-primary"
-            onClick={()=>setSaved(true)}
+            onClick={handleSave}
+            disabled={saving}
           >
 
             Save Announcement

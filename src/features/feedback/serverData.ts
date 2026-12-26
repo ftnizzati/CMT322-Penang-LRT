@@ -7,7 +7,7 @@ export const canManageComplaints = (user: DbUser) =>
 
 export const complaintInclude = {
   user: { select: { name: true } },
-  attachments: true,
+  attachments: { select: { id: true, name: true } },
   timeline: { include: { by: { select: { name: true } } }, orderBy: { at: "asc" } },
 } satisfies Prisma.ComplaintInclude;
 
@@ -36,7 +36,7 @@ export function toFeedback(c: Prisma.ComplaintGetPayload<{ include: typeof compl
     contactEmail: c.contactEmail ?? undefined,
     contactPhone: c.contactPhone ?? undefined,
     attachments: c.attachments.length
-      ? c.attachments.map((a) => ({ id: a.id, name: a.name, dataUrl: a.dataUrl }))
+      ? c.attachments.map((a) => ({ id: a.id, name: a.name, dataUrl: "" }))
       : undefined,
     timeline: c.timeline.map((e) => ({
       id: e.id,

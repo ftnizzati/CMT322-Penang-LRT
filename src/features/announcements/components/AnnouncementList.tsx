@@ -1,13 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { Announcement } from "@/types";
+import { getAdminAnnouncements } from "../server";
+
 import Link from "next/link";
 import { Search, Plus, X } from "lucide-react";
 
 import Skeleton from "@/components/shared/Skeleton";
 import { inputClass } from "@/components/shared/FormField";
 
-import { useSession } from "@/lib/useAppState";
 import { formatDate } from "@/lib/format";
 
 type StatusFilter = "all" | "Published" | "Draft";
@@ -26,13 +28,19 @@ const STATUS = {
 } as const;
 
 export default function AnnouncementList() {
-  const { ready, state } = useSession();
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [ready, setReady] = useState(false);
 
+  useEffect(() => {
+    getAdminAnnouncements()
+      .then((data) => setAnnouncements(data))   // put the rows on screen
+      .catch(() => setAnnouncements([]))
+      .finally(() => setReady(true));           // stop showing the loading box
+  }, []);                       // [] = run once, when the page opens
   const [status, setStatus] = useState<StatusFilter>("all");
   const [urgentOnly, setUrgentOnly] = useState(false);
   const [query, setQuery] = useState("");
 
-  const announcements = state?.announcements ?? [];
 
   const rows = useMemo(() => {
     const q = query.toLowerCase().trim();

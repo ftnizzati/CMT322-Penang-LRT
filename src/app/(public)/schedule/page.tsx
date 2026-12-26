@@ -87,7 +87,10 @@ function timing(status: string, start: number, end: number, today: number) {
 export default function Page() {
   const { ready, state } = useSession();
 
-  const [query, setQuery] = useState("");
+  // Links from the home page arrive as /schedule?q=...
+  const [query, setQuery] = useState(() =>
+    typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("q") ?? ""
+  );
   const [filter, setFilter] = useState<Filter>("All");
   const [view, setView] = useState<View>("list");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -363,112 +366,5 @@ function Details({
         </div>
       )}
     </div>
-  );
-}
-
-/* ---------- Timeline view ---------- */
-
-function Timeline({
-  items,
-  today,
-  openId,
-  onSelect,
-  zonesFor,
-}: {
-  items: any[];
-  today: number;
-  openId: string | null;
-  onSelect: (id: string) => void;
-  zonesFor: (location: string) => { id: string; name: string }[];
-}) {
-  const FROM = -21; // days before today
-  const SPAN = 63; // total days shown (9 weeks)
-  const pct = (n: number) => Math.max(0, Math.min(100, ((n - FROM) / SPAN) * 100));
-  const todayPct = pct(0);
-  const selected = items.find((i) => i.id === openId);
-
-  return (
-    <section
-      aria-label="Timeline of works"
-      className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5"
-    >
-      <div className="mb-2 flex justify-between text-xs text-muted-foreground">
-        <span>{fmt(new Date(today + FROM * DAY))}</span>
-        <span>{fmt(new Date(today + (FROM + SPAN / 2) * DAY))}</span>
-        <span>{fmt(new Date(today + (FROM + SPAN) * DAY))}</span>
-      </div>
-
-      <div className="relative">
-        {/* Today marker */}
-        <div
-          className="pointer-events-none absolute bottom-0 top-0 z-10 w-0.5 bg-red-500"
-          style={{ left: `${todayPct}%` }}
-        >
-          <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-red-500">
-            Today
-          </span>
-        </div>
-
-        <ul className="flex flex-col gap-4 pt-4">
-          {items.map((item) => {
-            const s = daysFrom(today, toTime(item.startDate));
-            const e = daysFrom(today, toTime(item.endDate)) + 1;
-            const left = pct(s);
-            const width = Math.max(pct(e) - left, 1.5);
-            const outside = e < FROM || s > FROM + SPAN;
-            return (
-              <li key={item.id}>
-                <button
-                  onClick={() => onSelect(item.id)}
-                  aria-pressed={openId === item.id}
-                  className="block w-full text-left"
-                >
-                  <span className="block truncate text-sm font-medium">
-                    {item.title}{" "}
-                    <span className="font-normal text-muted-foreground">· {item.location}</span>
-                  </span>
-                  <span className="relative mt-1.5 block h-5 rounded-md bg-muted">
-                    {!outside && (
-                      <span
-                        className={`absolute inset-y-0.5 rounded ${STATUS_STYLE[item.status].bar} ${
-                          openId === item.id ? "ring-2 ring-primary ring-offset-1" : ""
-                        } ${item.status === "Completed" ? "opacity-60" : ""}`}
-                        style={{ left: `${left}%`, width: `${width}%` }}
-                      />
-                    )}
-                    {outside && (
-                      <span className="absolute inset-0 flex items-center px-2 text-[11px] text-muted-foreground">
-                        {fmt(item.startDate)} – {fmt(item.endDate)} (outside this range)
-                      </span>
-                    )}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-
-      <div className="mt-5 flex flex-wrap gap-4 text-xs text-muted-foreground">
-        {(["Ongoing", "Upcoming", "Completed"] as Status[]).map((s) => (
-          <span key={s} className="flex items-center gap-2">
-            <span className={`size-2.5 rounded-sm ${STATUS_STYLE[s].bar}`} />
-            {s}
-          </span>
-        ))}
-      </div>
-
-      {selected && (
-        <div className="mt-4 overflow-hidden rounded-lg border border-border">
-          <div className="flex items-start justify-between gap-3 bg-muted/50 px-5 py-3">
-            <h2 className="font-semibold">{selected.title}</h2>
-            <button aria-label="Close details" onClick={() => onSelect(selected.id)}>
-              <X className="size-4" />
-            </button>
-          </div>
-          <Details item={selected} zones={zonesFor(selected.location)} />
-        </div>
-      )}
-    </section>
   );
 }

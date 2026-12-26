@@ -10,6 +10,7 @@ import { ZONE_META } from '@/lib/zone-meta'
 import { MapPin, Navigation, X } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { distM } from './routing'
+import { todayMY } from '@/lib/format'
 
 type Point = { lat: number; lng: number }
 
@@ -64,7 +65,7 @@ export function ReportForm({
   onCancel: () => void
 }) {
   const session = useSession()
-  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const [today] = useState(() => todayMY())
 
   const [type, setType] = useState<ZoneType>('road-closure')
   const [roadName, setRoadName] = useState('')

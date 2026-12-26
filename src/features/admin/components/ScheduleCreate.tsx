@@ -26,7 +26,17 @@ export default function ScheduleCreate() {
   if (!ready) return null;
 
   function handleCreate() {
-    updateState((state) => ({
+    if (!title.trim() || !location.trim() || !startDate || !endDate) {
+      alert("Please complete all required fields.");
+      return;
+    }
+
+    if (endDate < startDate) {
+      alert("The end date cannot be before the start date.");
+      return;
+    }
+
+    const saved = updateState((state) => ({
       ...state,
       activities: [
         ...state.activities,
@@ -43,6 +53,11 @@ export default function ScheduleCreate() {
         },
       ],
     }));
+
+if (!saved) {
+  alert("Could not save the schedule. Please try again.");
+  return;
+}
 
 sessionStorage.setItem(
   "schedule-message",

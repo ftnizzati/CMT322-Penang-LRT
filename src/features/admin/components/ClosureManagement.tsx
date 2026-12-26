@@ -2,11 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Plus, Search, AlertTriangle } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 
-import Skeleton from "@/components/shared/Skeleton";
 import { inputClass } from "@/components/shared/FormField";
 import { useSession } from "@/lib/useAppState";
+import { periodStatus } from "@/features/map/period-status";
 
 
 export default function ClosureManagement() {
@@ -24,18 +24,15 @@ export default function ClosureManagement() {
 
 const closures = useMemo(() => {
   const keyword = query.trim().toLowerCase();
-  const today = new Date();
-
   return (state?.zones ?? [])
     .filter((item) => item.type === "road-closure")
     .map((item) => {
-      const ongoing =
-        new Date(item.startDate) <= today &&
-        new Date(item.endDate) >= today;
-
       return {
         ...item,
-        itemStatus: ongoing ? "ongoing" : "upcoming",
+        itemStatus: periodStatus(item).toLowerCase() as
+          | "ongoing"
+          | "upcoming"
+          | "completed",
       };
     })
     .filter((item) => {
@@ -162,8 +159,7 @@ const closures = useMemo(() => {
     <div className="mt-2 text-3xl font-bold">
       {
         closures.filter(item =>
-          new Date(item.startDate) <= new Date() &&
-          new Date(item.endDate) >= new Date()
+          item.itemStatus === "ongoing"
         ).length
       }
     </div>
@@ -177,7 +173,7 @@ const closures = useMemo(() => {
     <div className="mt-2 text-3xl font-bold">
       {
         closures.filter(item =>
-          new Date(item.startDate) > new Date()
+          item.itemStatus === "upcoming"
         ).length
       }
     </div>
@@ -290,12 +286,16 @@ const closures = useMemo(() => {
   className={`rounded-full px-3 py-1 text-xs ${
     item.itemStatus === "ongoing"
       ? "bg-green-100 text-green-700"
-      : "bg-yellow-100 text-yellow-700"
+      : item.itemStatus === "completed"
+        ? "bg-gray-100 text-gray-600"
+        : "bg-yellow-100 text-yellow-700"
   }`}
 >
   {item.itemStatus === "ongoing"
     ? "Ongoing"
-    : "Upcoming"}
+    : item.itemStatus === "completed"
+      ? "Completed"
+      : "Upcoming"}
 </span>
 
                 </td>

@@ -6,6 +6,7 @@ import { reloadComplaints } from "./complaintStore";
 import {
   addFollowUpAction,
   assignComplaintAction,
+  getComplaintPhotosAction,
   markComplaintReadAction,
   respondToComplaintAction,
   submitComplaintAction,
@@ -32,6 +33,8 @@ export const respondToComplaint = (ref: string, input: StaffResponse) =>
   save(() => respondToComplaintAction(ref, input));
 export const assignComplaint = (ref: string, staffId: string) =>
   save(() => assignComplaintAction(ref, staffId));
+
+export const loadComplaintPhotos = (ref: string) => getComplaintPhotosAction(ref);
 
 export async function markComplaintRead(ref: string) {
   await markComplaintReadAction(ref);

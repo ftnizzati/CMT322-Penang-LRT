@@ -37,9 +37,13 @@ export async function listComplaintsAction(): Promise<{ complaints: Feedback[]; 
     include: complaintInclude,
     orderBy: { submittedAt: "desc" },
   });
+  // Residents only need the names of the officers handling their own complaints.
+  const assignedIds = [...new Set(rows.map((r) => r.assignedToId).filter((id): id is string => !!id))];
   const team = manager
     ? await db.user.findMany({ where: { active: true, role: { in: ["staff", "admin"] } } })
-    : [];
+    : assignedIds.length
+      ? await db.user.findMany({ where: { id: { in: assignedIds } } })
+      : [];
 
   return {
     complaints: rows.map(toFeedback),
@@ -47,12 +51,12 @@ export async function listComplaintsAction(): Promise<{ complaints: Feedback[]; 
     team: team.map((u) => ({
       id: u.id,
       name: u.name,
-      email: u.email,
+      email: manager ? u.email : "",
       passwordHash: "",
       role: u.role,
       area: u.area,
       active: u.active,
-      permissions: u.permissions,
+      permissions: manager ? u.permissions : [],
       createdAt: u.createdAt.toISOString(),
     })),
   };
@@ -121,6 +125,18 @@ export async function submitComplaintAction(
     console.error("Submitting a complaint failed", error);
     return fail(UNAVAILABLE);
   }
+}
+
+/** The photos of one complaint. Only its owner and the project team may load them. */
+export async function getComplaintPhotosAction(ref: string): Promise<FeedbackAttachment[]> {
+  const user = await getSessionUser();
+  if (!user) return [];
+  const rows = await db.complaintAttachment.findMany({
+    where: { complaint: canManageComplaints(user) ? { ref: text(ref) } : { ref: text(ref), userId: user.id } },
+    select: { id: true, name: true, dataUrl: true },
+    orderBy: { id: "asc" },
+  });
+  return rows;
 }
 
 /** Marks staff replies as seen. Only affects the owner's own complaint. */

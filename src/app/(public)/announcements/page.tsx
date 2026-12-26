@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ChevronDown,
@@ -10,6 +10,8 @@ import {
 
 import { useSession } from "@/lib/useAppState";
 import { formatDate } from "@/lib/format";
+import { getPublishedAnnouncements } from "@/features/announcements/server";
+import type { Announcement } from "@/types";
 import Skeleton from "@/components/shared/Skeleton";
 
 import Link from "next/link";
@@ -32,8 +34,25 @@ export default function Page() {
   } = useSession();
 
 
+  // Links from the home page and the map arrive as /announcements?q=...
   const [query, setQuery] =
-    useState("");
+    useState(() =>
+      typeof window === "undefined"
+        ? ""
+        : new URLSearchParams(window.location.search).get("q") ?? ""
+    );
+
+  // Announcements published by the project team (saved in the database).
+  const [published, setPublished] =
+    useState<Announcement[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPublishedAnnouncements()
+      .then((rows) => { if (!cancelled) setPublished(rows); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
 
   const [category, setCategory] =
@@ -51,8 +70,15 @@ export default function Page() {
       query.trim().toLowerCase();
 
 
-    return (state?.announcements ?? [])
+    const savedIds = new Set(published.map((item) => item.id));
+
+    return [
+      ...published,
+      ...(state?.announcements ?? []).filter((item) => !savedIds.has(item.id)),
+    ]
       .filter((item)=>{
+
+        if (item.status !== "Published") return false;
 
         const matchSearch =
           keyword === "" ||
@@ -81,6 +107,7 @@ export default function Page() {
 
   },[
     state,
+    published,
     query,
     category
   ]);
