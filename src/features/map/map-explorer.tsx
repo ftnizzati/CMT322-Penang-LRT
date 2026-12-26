@@ -31,7 +31,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
-import { useMemo, useState, useEffect, type FormEvent } from 'react'
+import { useMemo, useRef, useState, useEffect, type FormEvent } from 'react'
 import { useSearchParams } from "next/navigation";
 import { CommunityPanel } from './community-panel'
 import { distM, fetchRoute, formatDuration, geocode, type Mode, type RouteInfo, type Target } from './routing'
@@ -153,6 +153,7 @@ export function MapExplorer() {
   const [origin, setOrigin] = useState<Target | null>(null)
   const [target, setTarget] = useState<Target | null>(null)
   const [route, setRoute] = useState<RouteInfo | null>(null)
+  const routeRequest = useRef(0)
   const [myPos, setMyPos] = useState<Target | null>(null)
 
   const filtered = useMemo(
@@ -247,10 +248,14 @@ export function MapExplorer() {
   }
 
   async function runRoute(from: Target, to: Target, m: Mode) {
+    const id = ++routeRequest.current
     try {
-      setRoute(await fetchRoute(from, to, m))
+      const result = await fetchRoute(from, to, m)
+      if (id !== routeRequest.current) return // a newer request replaced this one
+      setRoute(result)
       setError(null)
     } catch {
+      if (id !== routeRequest.current) return
       setRoute(null)
       setError('Route unavailable right now. Showing the locations only.')
     }

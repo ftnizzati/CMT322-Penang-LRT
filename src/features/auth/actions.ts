@@ -1,8 +1,8 @@
 "use server";
 
-// These functions run on the server only. Everything sent by the browser is checked again here.
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/server/db";
+import { clearFailures, isLimited, recordFailure } from "@/lib/server/rate-limit";
 import {
   createSession,
   destroyOtherSessions,
@@ -28,16 +28,28 @@ const UNAVAILABLE = "The service is unavailable. Please try again in a moment.";
 const EXISTS = "An account with this email already exists. Try logging in instead.";
 const TOO_LONG = "Your password must be 72 characters or fewer."; // bcrypt ignores anything longer
 
+const TOO_MANY = "Too many attempts. Please wait a few minutes and try again.";
+
 const text = (value: unknown) => (typeof value === "string" ? value : "");
+
+// Compared against when the email is unknown, so a miss takes as long as a wrong password.
+let dummyHash: Promise<string> | undefined;
+const getDummyHash = () => (dummyHash ??= bcrypt.hash("not-a-real-password", 12));
 
 export async function loginAction(
   email: string,
   password: string,
 ): Promise<{ ok: true; user: SafeUser } | Failure> {
   try {
-    const user = await db.user.findUnique({ where: { email: normalizeEmail(text(email)) } });
-    const matches = user ? await bcrypt.compare(text(password), user.passwordHash) : false;
-    if (!user || !matches) return { ok: false, error: WRONG_LOGIN };
+    const key = normalizeEmail(text(email));
+    if (isLimited(key)) return { ok: false, error: TOO_MANY };
+    const user = await db.user.findUnique({ where: { email: key } });
+    const matches = await bcrypt.compare(text(password), user ? user.passwordHash : await getDummyHash());
+    if (!user || !matches) {
+      recordFailure(key);
+      return { ok: false, error: WRONG_LOGIN };
+    }
+    clearFailures(key);
     if (!user.active) {
       return { ok: false, error: "This account is inactive. Please contact the project team." };
     }

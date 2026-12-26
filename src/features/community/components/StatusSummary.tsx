@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Ban, CalendarClock, ChevronRight, Route, TriangleAlert, X } from "lucide-react";
+import { Ban, CalendarClock, Route, TriangleAlert, X } from "lucide-react";
 import { formatRange } from "@/lib/format";
 import type { AccessType, Closure, Status } from "@/types";
 

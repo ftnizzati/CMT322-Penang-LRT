@@ -8,8 +8,8 @@ import Skeleton from "@/components/shared/Skeleton";
 import { formatDateTime } from "@/lib/datetime";
 import { formatDate } from "@/lib/format";
 import { useSession } from "@/lib/useAppState";
-import type { Feedback, FeedbackStatus, SessionUser, User } from "@/types";
-import { addFollowUp, assignComplaint, markComplaintRead, respondToComplaint } from "../actions";
+import type { Feedback, FeedbackAttachment, FeedbackStatus, SessionUser, User } from "@/types";
+import { addFollowUp, assignComplaint, loadComplaintPhotos, markComplaintRead, respondToComplaint } from "../actions";
 import { LIMITS, RESPONSE_TEMPLATES, STATUS_FLOW } from "../constants";
 import { CategoryBadge, StatusBadge } from "./badges";
 import EvidenceGallery from "./EvidenceGallery";
@@ -30,6 +30,20 @@ export default function ComplaintDetail({ reference, mode = "public" }: { refere
   useEffect(() => {
     if (needsRead && complaint) void markComplaintRead(complaint.ref);
   }, [needsRead, complaint]);
+
+  const [photos, setPhotos] = useState<{ ref: string; items: FeedbackAttachment[] } | null>(null);
+  const photoRef = canView && complaint?.attachments?.length ? complaint.ref : null;
+  useEffect(() => {
+    if (!photoRef) return;
+    let cancelled = false;
+    loadComplaintPhotos(photoRef)
+      .then((items) => !cancelled && setPhotos({ ref: photoRef, items }))
+      .catch(() => !cancelled && setPhotos({ ref: photoRef, items: [] }));
+    return () => {
+      cancelled = true;
+    };
+  }, [photoRef]);
+  const loadedPhotos = photos && photos.ref === photoRef ? photos.items : null;
 
   const backHref = mode === "staff" ? "/admin/complaints" : "/my-complaints";
   const backLabel = mode === "staff" ? "All complaints" : "My complaints";
@@ -89,7 +103,15 @@ export default function ComplaintDetail({ reference, mode = "public" }: { refere
             {complaint.attachments && complaint.attachments.length > 0 && (
               <div className="flex flex-col gap-2">
                 <h3 className="text-sm font-semibold text-foreground">Photo evidence</h3>
-                <EvidenceGallery attachments={complaint.attachments} />
+                {loadedPhotos ? (
+                  loadedPhotos.length > 0 ? (
+                    <EvidenceGallery attachments={loadedPhotos} />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">The photos could not be loaded.</p>
+                  )
+                ) : (
+                  <Skeleton className="h-24" />
+                )}
               </div>
             )}
           </section>

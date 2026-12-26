@@ -99,7 +99,9 @@ export default function UserDetail({
     setActive(user.active);
 
 
-  },[user]);
+    // Only reset the form when a different user is opened, not on every background refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[user?.id]);
 
 
 

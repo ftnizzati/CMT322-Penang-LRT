@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MessageCircle, MessagesSquare, Plus, Search, ShieldCheck, Users, X } from "lucide-react";
+import { MessagesSquare, Plus, Search, Users, X } from "lucide-react";
 
 export type ForumStats = { discussions: number; replies: number; official: number };
 
