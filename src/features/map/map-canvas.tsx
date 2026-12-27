@@ -50,7 +50,23 @@ const STATION_PATH: Record<StationStatus, L.PathOptions> = {
 
 type Nearby = { id: string; name: string; type: ZoneType; alt?: string; community: boolean }
 
+// Icons are cached: react-leaflet replaces a marker's icon whenever the object changes,
+// and rebuilding them on every render (e.g. each keystroke in the search box) is wasteful.
+const iconCache = new Map<string, L.DivIcon>()
+function cached(key: string, build: () => L.DivIcon) {
+  let icon = iconCache.get(key)
+  if (!icon) {
+    icon = build()
+    iconCache.set(key, icon)
+  }
+  return icon
+}
+
 function makeIcon(zone: Zone, selected: boolean, affected: boolean) {
+  return cached(`z|${zone.type}|${selected}|${affected}`, () => buildIcon(zone, selected, affected))
+}
+
+function buildIcon(zone: Zone, selected: boolean, affected: boolean) {
   const meta = ZONE_META[zone.type]
   const Icon = meta.icon
   const svg = renderToStaticMarkup(<Icon size={16} color="#ffffff" strokeWidth={2.25} />)
@@ -68,9 +84,13 @@ function makeIcon(zone: Zone, selected: boolean, affected: boolean) {
 
 // Community reports: rounded squares. Dashed border = not verified yet.
 function makeReportIcon(report: Report, selected: boolean, affected: boolean) {
+  const status = reportStatus(report)
+  return cached(`r|${report.type}|${status}|${selected}|${affected}`, () => buildReportIcon(report, status, selected, affected))
+}
+
+function buildReportIcon(report: Report, status: ReturnType<typeof reportStatus>, selected: boolean, affected: boolean) {
   const meta = ZONE_META[report.type]
   const Icon = meta.icon
-  const status = reportStatus(report)
   const svg = renderToStaticMarkup(<Icon size={15} color="#ffffff" strokeWidth={2.25} />)
   const size = selected ? 38 : 30
   const borderStyle = status === 'verified' || status === 'approved' ? 'solid' : 'dashed'
@@ -89,10 +109,18 @@ function makeReportIcon(report: Report, selected: boolean, affected: boolean) {
   })
 }
 
+function escapeAttr(s: string) {
+  return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+}
+
 function makePin(color: string, label: string) {
+  return cached(`p|${color}|${label}`, () => buildPin(color, label))
+}
+
+function buildPin(color: string, label: string) {
   return L.divIcon({
     className: '',
-    html: `<div title="${label}" style="width:22px;height:22px;background:${color};border:3px solid #fff;border-radius:9999px;box-shadow:0 2px 6px rgba(15,23,42,.45)"></div>`,
+    html: `<div title="${escapeAttr(label)}" style="width:22px;height:22px;background:${color};border:3px solid #fff;border-radius:9999px;box-shadow:0 2px 6px rgba(15,23,42,.45)"></div>`,
     iconSize: [22, 22],
     iconAnchor: [11, 11],
   })

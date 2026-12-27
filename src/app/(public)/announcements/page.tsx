@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Check, ChevronDown, Link2, MapPin, Search, X } from "lucide-react";
 
 import PageHeader from "@/components/PageHeader";
+import { getPublishedAnnouncements } from "@/features/announcements/server";
+import type { Announcement } from "@/types";
 import Skeleton from "@/components/shared/Skeleton";
 import { formatDate } from "@/lib/format";
 import { useSession } from "@/lib/useAppState";
@@ -20,7 +22,24 @@ const categories = [
 
 export default function Page() {
   const { ready, state } = useSession();
-  const [query, setQuery] = useState("");
+  // Links from the home page and the map arrive as /announcements?q=...
+  const [query, setQuery] = useState(() =>
+      typeof window === "undefined"
+        ? ""
+        : new URLSearchParams(window.location.search).get("q") ?? ""
+    );
+
+  // Announcements published by the project team (saved in the database).
+  const [published, setPublished] =
+    useState<Announcement[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPublishedAnnouncements()
+      .then((rows) => { if (!cancelled) setPublished(rows); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
   const [category, setCategory] = useState<(typeof categories)[number]>("All");
   const [openId, setOpenId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -40,24 +59,49 @@ export default function Page() {
   const announcements = useMemo(() => {
     const keyword = query.trim().toLowerCase();
 
-    return (state?.announcements ?? [])
-      .filter((item) => item.status === "Published")
-      .filter((item) => {
-        const searchableText = [
-          item.title,
-          item.location,
-          item.affectedArea,
-          item.description,
-        ]
-          .join(" ")
-          .toLowerCase();
+    const savedIds = new Set(published.map((item) => item.id));
 
-        const matchesSearch = !keyword || searchableText.includes(keyword);
-        const matchesCategory = category === "All" || item.category === category;
-        return matchesSearch && matchesCategory;
-      })
-      .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
-  }, [state, query, category]);
+    return [
+      ...published,
+      ...(state?.announcements ?? []).filter((item) => !savedIds.has(item.id)),
+    ]
+      .filter((item)=>{
+
+        if (item.status !== "Published") return false;
+
+        const matchSearch =
+          keyword === "" ||
+          item.title
+            .toLowerCase()
+            .includes(keyword) ||
+          item.location
+            .toLowerCase()
+            .includes(keyword);
+
+
+
+        const matchCategory =
+          category === "All" ||
+          item.category === category;
+
+
+
+        return (
+          matchSearch &&
+          matchCategory
+        );
+
+      });
+
+
+  },[
+    state,
+    published,
+    query,
+    category
+  ]);
+
+
 
   if (!ready) {
     return (

@@ -55,20 +55,20 @@ export function getState(): AppState | null {
   return current;
 }
 
-export function subscribe(listener: () => void) {
-  listeners.add(listener);
+// Keep several open tabs in sync. One shared listener, however many components subscribe.
+function onStorage(event: StorageEvent) {
+  if (event.key !== null && event.key !== STORAGE_KEY) return;
+  current = null;
+  emit();
+}
 
-  // Keep several open tabs in sync.
-  const onStorage = (event: StorageEvent) => {
-    if (event.key !== null && event.key !== STORAGE_KEY) return;
-    current = null;
-    emit();
-  };
-  window.addEventListener("storage", onStorage);
+export function subscribe(listener: () => void) {
+  if (listeners.size === 0) window.addEventListener("storage", onStorage);
+  listeners.add(listener);
 
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
+    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
   };
 }
 

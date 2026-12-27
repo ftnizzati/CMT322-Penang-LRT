@@ -8,8 +8,8 @@ import Skeleton from "@/components/shared/Skeleton";
 import { formatDateTime } from "@/lib/datetime";
 import { formatDate } from "@/lib/format";
 import { useSession } from "@/lib/useAppState";
-import type { Feedback, FeedbackStatus, SessionUser, User } from "@/types";
-import { addFollowUp, assignComplaint, markComplaintRead, respondToComplaint } from "../actions";
+import type { Feedback, FeedbackAttachment, FeedbackStatus, SessionUser, User } from "@/types";
+import { addFollowUp, assignComplaint, loadComplaintPhotos, markComplaintRead, respondToComplaint } from "../actions";
 import { LIMITS, RESPONSE_TEMPLATES, STATUS_FLOW } from "../constants";
 import { CategoryBadge, StatusBadge } from "./badges";
 import EvidenceGallery from "./EvidenceGallery";
@@ -28,8 +28,22 @@ export default function ComplaintDetail({ reference, mode = "public" }: { refere
   const needsRead = isOwner && !!complaint?.unreadByUser;
 
   useEffect(() => {
-    if (needsRead && complaint) markComplaintRead(complaint.ref, user);
-  }, [needsRead, complaint, user]);
+    if (needsRead && complaint) void markComplaintRead(complaint.ref);
+  }, [needsRead, complaint]);
+
+  const [photos, setPhotos] = useState<{ ref: string; items: FeedbackAttachment[] } | null>(null);
+  const photoRef = canView && complaint?.attachments?.length ? complaint.ref : null;
+  useEffect(() => {
+    if (!photoRef) return;
+    let cancelled = false;
+    loadComplaintPhotos(photoRef)
+      .then((items) => !cancelled && setPhotos({ ref: photoRef, items }))
+      .catch(() => !cancelled && setPhotos({ ref: photoRef, items: [] }));
+    return () => {
+      cancelled = true;
+    };
+  }, [photoRef]);
+  const loadedPhotos = photos && photos.ref === photoRef ? photos.items : null;
 
   const backHref = mode === "staff" ? "/admin/complaints" : "/my-complaints";
   const backLabel = mode === "staff" ? "All complaints" : "My complaints";
@@ -89,7 +103,15 @@ export default function ComplaintDetail({ reference, mode = "public" }: { refere
             {complaint.attachments && complaint.attachments.length > 0 && (
               <div className="flex flex-col gap-2">
                 <h3 className="text-sm font-semibold text-foreground">Photo evidence</h3>
-                <EvidenceGallery attachments={complaint.attachments} />
+                {loadedPhotos ? (
+                  loadedPhotos.length > 0 ? (
+                    <EvidenceGallery attachments={loadedPhotos} />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">The photos could not be loaded.</p>
+                  )
+                ) : (
+                  <Skeleton className="h-24" />
+                )}
               </div>
             )}
           </section>
@@ -179,10 +201,15 @@ function FollowUpForm({ complaint, user }: { complaint: Feedback; user: SessionU
   const [sent, setSent] = useState(false);
   const resolved = complaint.status === "Resolved";
 
-  function onSubmit(event: React.FormEvent) {
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (busy) return;
     setSent(false);
-    const result = addFollowUp(complaint.ref, message, user);
+    setBusy(true);
+    const result = await addFollowUp(complaint.ref, message);
+    setBusy(false);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -210,7 +237,7 @@ function FollowUpForm({ complaint, user }: { complaint: Feedback; user: SessionU
           {resolved ? "Message sent." : "Your message was sent to the project team."}
         </p>
       )}
-      <button type="submit" className="btn btn-primary h-10 self-start">
+      <button type="submit" disabled={busy} className="btn btn-primary h-10 self-start disabled:opacity-60">
         <Send className="size-4" aria-hidden="true" />
         {resolved ? "Reopen this complaint" : "Send follow-up"}
       </button>
@@ -230,8 +257,8 @@ function AssignSelect({ complaint, staff, actor }: { complaint: Feedback; staff:
       <select
         aria-label="Assign to a project officer"
         value={complaint.assignedTo ?? ""}
-        onChange={(e) => {
-          const result = assignComplaint(complaint.ref, e.target.value, actor);
+        onChange={async (e) => {
+          const result = await assignComplaint(complaint.ref, e.target.value);
           setError(result.ok ? "" : result.error);
         }}
         className={inputClass}
@@ -258,11 +285,11 @@ function StaffResponseForm({ complaint, staff }: { complaint: Feedback; staff: S
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  function onSubmit(event: React.FormEvent) {
+  async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setSent(false);
     setBusy(true);
-    const result = respondToComplaint(complaint.ref, { message, status }, staff);
+    const result = await respondToComplaint(complaint.ref, { message, status });
     setBusy(false);
     if (!result.ok) {
       setError(result.error);

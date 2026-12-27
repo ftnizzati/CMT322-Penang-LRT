@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { Announcement } from "@/types";
+import { getAdminAnnouncements } from "../server";
+
 import {
   AlertTriangle,
   Check,
@@ -16,7 +19,6 @@ import {
 
 import Skeleton from "@/components/shared/Skeleton";
 import { formatDate } from "@/lib/format";
-import { useSession } from "@/lib/useAppState";
 
 const categories = [
   "All",

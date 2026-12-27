@@ -52,7 +52,7 @@ function ComplaintFormInner({ user }: { user: SessionUser }) {
 
   const categoryHint = COMPLAINT_CATEGORIES.find((c) => c.value === values.category)?.hint;
 
-  function onSubmit(event: React.FormEvent) {
+  async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setFormError("");
 
@@ -66,7 +66,7 @@ function ComplaintFormInner({ user }: { user: SessionUser }) {
     }
 
     setSubmitting(true);
-    const result = submitComplaint({ ...values, attachments: photos }, user);
+    const result = await submitComplaint({ ...values, attachments: photos });
     setSubmitting(false);
 
     if (!result.ok) {

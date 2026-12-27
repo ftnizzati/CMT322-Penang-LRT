@@ -82,7 +82,10 @@ function timing(item: Activity, today: number) {
 
 export default function Page() {
   const { ready, state } = useSession();
-  const [query, setQuery] = useState("");
+  // Links from the home page arrive as /schedule?q=...
+  const [query, setQuery] = useState(() =>
+    typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("q") ?? ""
+  );
   const [filter, setFilter] = useState<Filter>("All");
   const [view, setView] = useState<View>("list");
   const [openId, setOpenId] = useState<string | null>(null);

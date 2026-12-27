@@ -10,9 +10,7 @@ import {
   MessagesSquare,
   ShieldCheck,
   UserRound,
-  X,
 } from "lucide-react";
-import PageHeader from "@/components/PageHeader";
 import Skeleton from "@/components/shared/Skeleton";
 import { useAuth } from "@/features/auth/AuthContext";
 import { PasswordField, TextField } from "@/features/auth/components/FormField";

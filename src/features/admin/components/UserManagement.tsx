@@ -33,10 +33,6 @@ export default function UserManagement() {
   const [role, setRole] = useState<"all" | "admin" | "staff">("all");
   const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
 
-  if (!ready) {
-    return <Skeleton className="h-96" />;
-  }
-
   const users = useMemo(() => {
   const keyword = query.trim().toLowerCase();
 
@@ -78,6 +74,10 @@ export default function UserManagement() {
   });
 
 }, [state, query, role, status]);
+
+  if (!ready) {
+    return <Skeleton className="h-96" />;
+  }
 
   return (
     <div className="flex flex-col gap-6">

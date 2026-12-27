@@ -48,6 +48,10 @@ export default function StaffComplaintList() {
         </p>
       </div>
 
+      <a href="/api/complaints/export" download className="btn btn-outline h-10 self-start">
+        Export CSV
+      </a>
+
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {STATUS_FLOW.map((s) => {
           const active = status === s;

@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { createAnnouncement } from "../server";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Upload } from "lucide-react";
@@ -21,16 +23,32 @@ export default function CreateAnnouncement() {
   const [urgent,setUrgent] = useState(false);
 
   const [preview,setPreview] = useState("");
+  const [saving,setSaving] = useState(false);
 
+  const router = useRouter();
 
-  function handleSubmit(e:React.FormEvent){
-
+  async function handleSubmit(e:React.FormEvent){
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
 
-    alert(
-      "Announcement created successfully!"
-    );
+    try {
+      const result = await createAnnouncement({
+        title, category, location, affectedArea, description, status, urgent,
+      });
 
+      if (!result.ok) {
+        alert(result.error);
+        return;
+      }
+
+      alert("Announcement saved!");
+      router.push("/admin/announcements");
+    } catch {
+      alert("Could not save the announcement. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
 
@@ -346,6 +364,7 @@ export default function CreateAnnouncement() {
           <button
             type="submit"
             className="btn btn-primary"
+            disabled={saving}
           >
 
             Create Announcement
