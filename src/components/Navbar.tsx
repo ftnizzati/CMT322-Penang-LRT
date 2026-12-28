@@ -69,9 +69,9 @@ const NAV: NavItem[] = [
 
 const STAFF_NAV: NavItem[] = [
   { href: "/admin", label: "Dashboard" },
+  { href: "/admin/map", label: "Map" },
   { href: "/admin/announcements", label: "Announcements" },
   { href: "/admin/schedules", label: "Schedules" },
-  { href: "/admin/closures", label: "Road Closures" },
   { href: "/admin/forum", label: "Forum Moderation" },
   { href: "/admin/complaints", label: "Complaints" },
   { href: "/admin/users", label: "Users" },
@@ -348,14 +348,18 @@ const isActive = (href: string) => {
           />
         </Link>
 
-        <ul className="hidden items-center gap-1 md:flex">
+        <ul
+          className={`hidden items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex ${
+            inConsole ? "max-w-[52vw] shrink" : ""
+          }`}
+        >
           {items.map((item) => {
             const active = item.children
               ? item.children.some((c) => isActive(c.href))
               : isActive(item.href);
 
             return (
-              <li key={item.href} className="flex">
+              <li key={item.href} className="flex shrink-0">
                 {item.children ? (
                   <DropdownMenu item={item} active={active} />
                 ) : (

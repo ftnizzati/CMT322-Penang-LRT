@@ -24,6 +24,7 @@ enum Permission {
   forum
   schedules
   closures
+  stations
   feedback
   users
 }

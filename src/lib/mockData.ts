@@ -1,9 +1,9 @@
 import { Activity } from "@/types";
 import type { AppState } from '@/types/index'
 
-// Bumped to 2 when users gained `permissions` and the state gained `closures`,
+// Bumped when users gained `permissions` and the state gained closures/stations,
 // so browsers holding data saved in the old shape are re-seeded instead of crashing.
-export const STORE_VERSION = 2
+export const STORE_VERSION = 3
 
 function at(offsetDays: number, hour = 9, minute = 0) {
   const d = new Date()
@@ -443,6 +443,12 @@ closures:[
         endDate: day(28),
         announcementIds: [],
       },
+    ],
+    stations: [
+      { id: 's1', name: 'Station A (sample)', lat: 5.4154, lng: 100.3314, status: 'open', facilities: ['Lift', 'Parking'] },
+      { id: 's2', name: 'Station B (sample)', lat: 5.3800, lng: 100.3200, status: 'open' },
+      { id: 's3', name: 'Station C (sample)', lat: 5.3440, lng: 100.3050, status: 'under-construction' },
+      { id: 's4', name: 'Station D (sample)', lat: 5.2997, lng: 100.2897, status: 'planned' },
     ],
     forum: [
       {

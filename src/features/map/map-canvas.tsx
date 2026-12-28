@@ -8,7 +8,6 @@ import {
   MAP_CENTER,
   MAP_ZOOM,
   SAMPLE_ALIGNMENT,
-  SAMPLE_STATIONS,
   type Station,
   type StationStatus,
 } from '@/lib/sample-data'
@@ -273,6 +272,7 @@ type OpenableLayer = {
 
 export default function MapCanvas({
   zones,
+  stations,
   announcements,
   selectedId,
   onSelect,
@@ -288,6 +288,7 @@ export default function MapCanvas({
   onOpenReport,
 }: {
   zones: Zone[]
+  stations: Station[]
   announcements: Announcement[]
   selectedId: string | null
   onSelect: (id: string | null) => void
@@ -316,9 +317,9 @@ export default function MapCanvas({
     if (z) return { lat: z.lat, lng: z.lng }
     const r = reports.find((x) => x.id === selectedId)
     if (r) return { lat: r.lat, lng: r.lng }
-    const s = SAMPLE_STATIONS.find((x) => x.id === selectedId)
+    const s = stations.find((x) => x.id === selectedId)
     return s ? { lat: s.lat, lng: s.lng } : null
-  }, [zones, reports, selectedId])
+  }, [zones, reports, stations, selectedId])
 
   // after flying to a selected item, show its info (tooltip on mouse, popup on touch)
   useEffect(() => {
@@ -367,9 +368,9 @@ export default function MapCanvas({
         })),
     ]
     return new Map(
-      SAMPLE_STATIONS.map((s) => [s.id, items.filter((i) => distM(s, i) <= STATION_NEARBY_M) as Nearby[]]),
+      stations.map((s) => [s.id, items.filter((i) => distM(s, i) <= STATION_NEARBY_M) as Nearby[]]),
     )
-  }, [zones, reports])
+  }, [zones, reports, stations])
 
   return (
     <MapContainer
@@ -393,7 +394,7 @@ export default function MapCanvas({
       ))}
 
       {/* LRT stations */}
-      {SAMPLE_STATIONS.map((s) => (
+      {stations.map((s) => (
         <CircleMarker
           key={s.id}
           center={[s.lat, s.lng]}

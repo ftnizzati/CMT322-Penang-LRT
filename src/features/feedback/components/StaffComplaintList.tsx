@@ -1,16 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { Search } from "lucide-react";
 import { inputClass } from "@/components/shared/FormField";
 import Skeleton from "@/components/shared/Skeleton";
-import { timeAgo } from "@/lib/datetime";
-import { formatDate } from "@/lib/format";
 import { useSession } from "@/lib/useAppState";
 import type { FeedbackCategory, FeedbackStatus } from "@/types";
 import { COMPLAINT_CATEGORIES, STATUS_FLOW } from "../constants";
-import { CategoryBadge, StatusBadge } from "./badges";
+import { StatusBadge } from "./badges";
 import ComplaintCard, { lastActivity } from "./ComplaintCard";
 
 export default function StaffComplaintList() {
@@ -48,9 +45,12 @@ export default function StaffComplaintList() {
         </p>
       </div>
 
-      <a href="/api/complaints/export" download className="btn btn-outline h-10 self-start">
-        Export CSV
-      </a>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">{rows.length} complaint{rows.length === 1 ? "" : "s"} shown</p>
+        <a href="/api/complaints/export" download className="btn btn-outline h-10 shrink-0">
+          Export CSV
+        </a>
+      </div>
 
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {STATUS_FLOW.map((s) => {
@@ -107,55 +107,18 @@ export default function StaffComplaintList() {
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-input bg-card p-6 text-sm text-muted-foreground">No complaints match these filters.</p>
       ) : (
-        <>
-          <div className="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-xs md:block">
-            <table className="w-full text-left text-sm">
-              <caption className="sr-only">Complaints from the public</caption>
-              <thead className="border-b border-border bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-4 py-3 font-semibold">Reference</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Complaint</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Type</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Status</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Handled by</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Submitted</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {rows.map((f) => (
-                  <tr key={f.ref} className="align-top hover:bg-muted/40">
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">{f.ref}</td>
-                    <td className="max-w-xs px-4 py-3">
-                      <Link href={`/admin/complaints/${f.ref}`} className="font-semibold text-foreground hover:text-secondary hover:underline">
-                        {f.title}
-                      </Link>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {f.userName} · {f.location}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3"><CategoryBadge category={f.category} /></td>
-                    <td className="px-4 py-3"><StatusBadge status={f.status} /></td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      {nameOf(f.assignedTo) ?? <span className="text-warn-foreground">Not assigned</span>}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
-                      {formatDate(f.submittedAt)}
-                      <span className="block">Updated {timeAgo(lastActivity(f))}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <ul className="flex flex-col gap-4 md:hidden">
-            {rows.map((f) => (
-              <li key={f.ref}>
-                <ComplaintCard item={f} href={`/admin/complaints/${f.ref}`} showOwner />
-              </li>
-            ))}
-          </ul>
-        </>
+        <ul className="grid gap-4 lg:grid-cols-2">
+          {rows.map((f) => (
+            <li key={f.ref} className="min-w-0">
+              <ComplaintCard
+                item={f}
+                href={`/admin/complaints/${f.ref}`}
+                showOwner
+                ownerName={nameOf(f.assignedTo)}
+              />
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

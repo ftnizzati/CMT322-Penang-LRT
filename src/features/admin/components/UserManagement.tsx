@@ -20,6 +20,8 @@ const permissionLabels: Record<string,string> = {
 
   closures:"Road Closures",
 
+  stations:"LRT Stations",
+
   feedback:"Feedback",
 
   users:"User Management",
