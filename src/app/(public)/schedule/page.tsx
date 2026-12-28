@@ -151,7 +151,7 @@ export default function Page() {
         eyebrow="Construction programme"
         title="Project Schedule"
         description="Explore current works, upcoming activities and completed milestones across the Mutiara Line."
-        image="/images/train.jpg"
+        variant="gradient"
       />
 
       <section className="rounded-2xl border border-border bg-card p-4 shadow-xs md:p-5" aria-label="Schedule tools">

@@ -127,7 +127,8 @@ export default function Page() {
         eyebrow="Project updates"
         title="Announcements"
         description="Stay informed about construction works, access changes and the latest Penang LRT Mutiara Line updates."
-        image="/images/lrtMutiara.jpg"
+        variant="gradient"
+        descriptionOneLine
       />
 
       <section aria-label="Announcement filters" className="rounded-2xl border border-border bg-card p-4 shadow-xs md:p-5">
