@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import Skeleton from "@/components/shared/Skeleton";
+import ProjectTimeline from "@/features/community/components/ProjectTimeline";
 import { useSession } from "@/lib/useAppState";
 import type { Activity } from "@/types";
 
@@ -223,7 +224,9 @@ export default function ScheduleManagement() {
         )}
       </div>
 
-      {schedules.length === 0 ? (
+      {view === "timeline" ? (
+        <ProjectTimeline />
+      ) : schedules.length === 0 ? (
         <section className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
           <h2 className="text-xl">No activities found</h2>
           <p className="mt-2 text-sm text-muted-foreground">Try another road or area, or show all activities.</p>
@@ -231,14 +234,6 @@ export default function ScheduleManagement() {
             Reset filters
           </button>
         </section>
-      ) : view === "timeline" ? (
-        <ScheduleTimeline
-          activities={schedules}
-          today={today}
-          openId={openId}
-          onSelect={(id) => setOpenId(openId === id ? null : id)}
-          zonesFor={zonesFor}
-        />
       ) : (
         <div className="flex flex-col gap-4">
           {schedules.map((item) => {
@@ -346,47 +341,3 @@ function ScheduleDetails({ item, zones }: { item: Activity; zones: { id: string;
   );
 }
 
-function ScheduleTimeline({
-  activities,
-  today,
-  openId,
-  onSelect,
-  zonesFor,
-}: {
-  activities: Activity[];
-  today: number;
-  openId: string | null;
-  onSelect: (id: string) => void;
-  zonesFor: (location: string) => { id: string; name: string }[];
-}) {
-  return (
-    <section className="rounded-2xl border border-border bg-card p-4 shadow-xs md:p-6" aria-label="Activity timeline">
-      <ol className="space-y-3">
-        {activities.map((item) => {
-          const open = openId === item.id;
-          const style = statusStyle[item.status];
-          return (
-            <li key={item.id} className="grid grid-cols-[18px_1fr] gap-3">
-              <div className="relative flex justify-center">
-                <span className={`absolute top-5 bottom-[-12px] w-px ${style.line}`} />
-                <span className={`relative mt-5 size-3 rounded-full ring-4 ring-card ${style.dot}`} />
-              </div>
-              <div className={`mb-1 overflow-hidden rounded-xl border transition ${open ? "border-primary/30 shadow-sm" : "border-border"}`}>
-                <button type="button" onClick={() => onSelect(item.id)} aria-expanded={open} className="w-full p-4 text-left hover:bg-muted/50">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${style.badge}`}>{item.status}</span>
-                    <span className="text-xs text-muted-foreground">{formatDate(item.startDate)} – {formatDate(item.endDate)}</span>
-                  </div>
-                  <h2 className="mt-2 font-semibold">{item.title}</h2>
-                  <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="size-4" aria-hidden="true" />{item.location}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{timing(item, today)}</p>
-                </button>
-                {open && <ScheduleDetails item={item} zones={zonesFor(item.location)} />}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
-}
