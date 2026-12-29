@@ -86,6 +86,17 @@ export type Zone = {
   announcementIds: string[];
 };
 
+export type StationStatus = "open" | "under-construction" | "planned";
+
+export type Station = {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  status: StationStatus;
+  facilities?: string[];
+};
+
 export type UserRole = "community" | "staff" | "admin";
 export type Permission =
   | "announcements"
@@ -93,6 +104,7 @@ export type Permission =
   | "forum"
   | "schedules"
   | "closures"
+  | "stations"
   | "feedback"
   | "users";
 export type User = {
@@ -110,9 +122,8 @@ export type User = {
 
 export type ForumReportReason = "spam" | "inappropriate" | "harassment" | "misleading" | "other";
 
-/** One member's report of a discussion or reply (one report per account). */
+/** One member's report of a discussion or reply. The reporter is not named. */
 export type ForumReport = {
-  reporterId: string;
   reason: ForumReportReason;
   details?: string;
   createdAt: string;
@@ -127,6 +138,8 @@ export type ForumReply = {
   official: boolean;
   reported: boolean;
   hidden: boolean;
+  reportedByMe?: boolean;
+  /** Sent to moderators only. */
   reports?: ForumReport[];
 };
 
@@ -143,8 +156,11 @@ export type ForumPost = {
   replies: ForumReply[];
   /** Optional photos (compressed JPEG data URLs). */
   attachments?: FeedbackAttachment[];
-  /** Ids of the accounts that liked this discussion. */
-  likes?: string[];
+  authorIsTeam?: boolean;
+  likeCount?: number;
+  likedByMe?: boolean;
+  reportedByMe?: boolean;
+  /** Sent to moderators only. */
   reports?: ForumReport[];
 };
 
@@ -190,7 +206,9 @@ export type FeedbackCategory =
   | "Dust & Cleanliness"
   | "Construction Schedule"
   | "Other";
-export type FeedbackAttachment = { id: string; name: string; dataUrl: string };
+// `dataUrl` is the address of the picture (a Cloudinary link, or old photos saved as data).
+// `publicId` is the Cloudinary file id, set once the photo has been uploaded.
+export type FeedbackAttachment = { id: string; name: string; dataUrl: string; publicId?: string };
 export type TimelineEvent = FeedbackTimelineEntry;
 export type TimelineEventType = FeedbackTimelineEntry["type"];
 export type ForumCategory =
@@ -206,6 +224,7 @@ export interface AppState {
   announcements: Announcement[];
   activities: Activity[];
   zones: Zone[];
+  stations: Station[];
   closures: Closure[];
   forum: ForumPost[];
   feedback: Feedback[];

@@ -4,6 +4,14 @@
 // never from the browser, and everything sent in is checked again here.
 import type { Prisma, ComplaintStatus } from "@/generated/prisma/client";
 import { todayMY } from "@/lib/format";
+import {
+  allowEvidenceSigning,
+  createEvidenceUploadTicket,
+  evidenceUrl,
+  isCloudinaryConfigured,
+  isValidEvidenceId,
+  type UploadTicket,
+} from "@/lib/server/cloudinary";
 import { db } from "@/lib/server/db";
 import { getSessionUser } from "@/lib/server/session";
 import type { Feedback, FeedbackAttachment, FeedbackStatus, User } from "@/types";
@@ -88,10 +96,28 @@ export async function submitComplaintAction(
 
   const photos = Array.isArray(input.attachments) ? input.attachments : [];
   if (photos.length > LIMITS.photos) return fail(`You can attach up to ${LIMITS.photos} photos.`);
-  for (const p of photos) {
-    const url = text(p?.dataUrl);
-    if (url.length > MAX_PHOTO_CHARS || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(url)) {
-      return fail("One of the photos is too large or is not a supported image.");
+
+  // With Cloudinary, the browser has already uploaded each photo and sends only its id.
+  // Without Cloudinary keys (for example on a laptop), the old way still works: the photo is saved in the database.
+  const useCloudinary = isCloudinaryConfigured();
+  const savedPhotos: { name: string; publicId?: string; dataUrl: string }[] = [];
+  const seen = new Set<string>();
+  for (const [i, p] of photos.entries()) {
+    const name = text(p?.name).replace(/[^\w.\- ]+/g, "").slice(0, 100) || `photo-${i + 1}.jpg`;
+    if (useCloudinary) {
+      const publicId = text(p?.publicId);
+      // The id must be inside this user's own Cloudinary folder, so nobody can attach someone else's photo.
+      if (!isValidEvidenceId(publicId, user.id) || seen.has(publicId)) {
+        return fail("One of the photos did not upload correctly. Please remove it and add it again.");
+      }
+      seen.add(publicId);
+      savedPhotos.push({ name, publicId, dataUrl: "" });
+    } else {
+      const url = text(p?.dataUrl);
+      if (url.length > MAX_PHOTO_CHARS || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(url)) {
+        return fail("One of the photos is too large or is not a supported image.");
+      }
+      savedPhotos.push({ name, dataUrl: url });
     }
   }
 
@@ -108,12 +134,7 @@ export async function submitComplaintAction(
           contactPhone: values.phone.trim() || user.phone,
           userId: user.id,
           timeline: { create: { type: "submitted", byId: user.id, status: "Received" } },
-          attachments: {
-            create: photos.map((p, i) => ({
-              name: text(p.name).replace(/[^\w.\- ]+/g, "").slice(0, 100) || `photo-${i + 1}.jpg`,
-              dataUrl: p.dataUrl,
-            })),
-          },
+          attachments: { create: savedPhotos },
         },
       });
       const reference = `MUT-${todayMY().slice(0, 4)}-${1000 + created.number}`;
@@ -127,16 +148,34 @@ export async function submitComplaintAction(
   }
 }
 
-/** The photos of one complaint. Only its owner and the project team may load them. */
+/**
+ * Step 1 of adding a photo: a short-lived signed permission to upload ONE photo to Cloudinary.
+ * `configured: false` means Cloudinary is not set up, so the form keeps the photo itself (old way).
+ */
+export async function prepareEvidenceUploadAction(): Promise<
+  { configured: false } | { configured: true; ticket: UploadTicket } | { error: string }
+> {
+  const user = await getSessionUser();
+  if (!user) return { error: "Log in to add photos." };
+  if (!isCloudinaryConfigured()) return { configured: false };
+  if (!allowEvidenceSigning(user.id)) return { error: "Too many uploads. Please wait a few minutes and try again." };
+  const ticket = createEvidenceUploadTicket(user.id);
+  return ticket ? { configured: true, ticket } : { configured: false };
+}
+
+/**
+ * The photos of one complaint. Only its owner and the project team may load them.
+ * `dataUrl` is the address to show: a Cloudinary link for new photos, or the saved data for old ones.
+ */
 export async function getComplaintPhotosAction(ref: string): Promise<FeedbackAttachment[]> {
   const user = await getSessionUser();
   if (!user) return [];
   const rows = await db.complaintAttachment.findMany({
     where: { complaint: canManageComplaints(user) ? { ref: text(ref) } : { ref: text(ref), userId: user.id } },
-    select: { id: true, name: true, dataUrl: true },
+    select: { id: true, name: true, dataUrl: true, publicId: true },
     orderBy: { id: "asc" },
   });
-  return rows;
+  return rows.map((r) => ({ id: r.id, name: r.name, dataUrl: r.publicId ? evidenceUrl(r.publicId) : r.dataUrl }));
 }
 
 /** Marks staff replies as seen. Only affects the owner's own complaint. */

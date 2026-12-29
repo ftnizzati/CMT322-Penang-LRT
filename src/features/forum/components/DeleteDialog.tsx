@@ -5,7 +5,7 @@ import { Loader2, Trash2 } from "lucide-react";
 import type { Result } from "../actions";
 
 /** Confirmation before deleting your own discussion. Cancel (or Esc) keeps it. */
-export default function DeleteDialog({ onConfirm, onClose }: { onConfirm: () => Result; onClose: () => void }) {
+export default function DeleteDialog({ onConfirm, onClose }: { onConfirm: () => Promise<Result>; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -15,10 +15,10 @@ export default function DeleteDialog({ onConfirm, onClose }: { onConfirm: () => 
     if (d && !d.open) d.showModal();
   }, []);
 
-  function confirm() {
+  async function confirm() {
     if (busy) return;
     setBusy(true);
-    const r = onConfirm();
+    const r = await onConfirm();
     if (!r.ok) {
       setBusy(false);
       setError(r.error);

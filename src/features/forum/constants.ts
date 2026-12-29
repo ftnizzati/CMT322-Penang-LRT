@@ -23,6 +23,12 @@ export const REPORT_DETAILS_MAX = 500;
 export const FORUM_IMAGE_LIMITS = {
   count: 4,
   maxBytes: 5 * 1024 * 1024, // per original file
-  maxEncodedChars: 1_500_000, // per stored (compressed) image
+  maxEncodedChars: 900_000, // per compressed image; four of them stay under the 4 MB request limit
   nameMax: 100,
+} as const;
+
+/** New posts and replies allowed per account within the time window (counted in the database). */
+export const FORUM_RATE_LIMITS = {
+  posts: { count: 5, minutes: 60 },
+  replies: { count: 10, minutes: 10 },
 } as const;

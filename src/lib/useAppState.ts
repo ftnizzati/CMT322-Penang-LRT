@@ -14,8 +14,8 @@ import type { AppState, SessionUser } from "@/types";
 const getServerState = () => null;
 
 /**
- * App data. Complaints (and the staff names they refer to) come from the database;
- * the rest is still prototype data saved in the browser. `null` until loaded.
+ * App data. Complaints (and the staff names they refer to) come from the database, and so does
+ * the forum (see features/forum/useForum.ts). The rest is still prototype data saved in the browser. `null` until loaded.
  */
 export function useAppState(): AppState | null {
   const local = useSyncExternalStore(subscribe, getState, getServerState);

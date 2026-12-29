@@ -67,12 +67,12 @@ async function osrm(from: LatLng, to: LatLng, profile: 'car' | 'foot'): Promise<
 const alignment = SAMPLE_ALIGNMENT as [number, number][]
 
 // Only stations that are open can be used for a transit trip.
-function openStations() {
-  return SAMPLE_STATIONS.filter((s) => s.status === 'open')
+function openStations(stations: Station[]) {
+  return stations.filter((s) => s.status === 'open')
 }
 
-function nearestStation(p: LatLng): Station {
-  return openStations().reduce((best, s) => (distM(p, s) < distM(p, best) ? s : best))
+function nearestStation(p: LatLng, stations: Station[]): Station {
+  return openStations(stations).reduce((best, s) => (distM(p, s) < distM(p, best) ? s : best))
 }
 
 function nearestIndex(p: LatLng) {
@@ -102,7 +102,7 @@ function pathLengthKm(coords: [number, number][]) {
   return m / 1000
 }
 
-export async function fetchRoute(from: LatLng & { label?: string }, to: Target, mode: Mode): Promise<RouteInfo> {
+export async function fetchRoute(from: LatLng & { label?: string }, to: Target, mode: Mode, stations: Station[] = SAMPLE_STATIONS): Promise<RouteInfo> {
   if (mode === 'walk') {
     const r = await osrm(from, to, 'foot')
     return { ...r, segments: [{ mode: 'walk', coords: r.coords }], steps: [] }
@@ -120,12 +120,12 @@ export async function fetchRoute(from: LatLng & { label?: string }, to: Target, 
   }
 
   // transit: walk -> LRT -> walk
-  if (openStations().length < 2) throw new Error('not enough open stations')
+  if (openStations(stations).length < 2) throw new Error('not enough open stations')
 
-  const s1 = nearestStation(from)
-  const s2 = nearestStation(to)
+  const s1 = nearestStation(from, stations)
+  const s2 = nearestStation(to, stations)
   if (s1.id === s2.id) {
-    const w = await fetchRoute(from, to, 'walk')
+    const w = await fetchRoute(from, to, 'walk', stations)
     return { ...w, note: `Both places are closest to ${s1.name}, so walking is suggested.` }
   }
 

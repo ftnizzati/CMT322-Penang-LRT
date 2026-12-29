@@ -24,6 +24,7 @@ enum Permission {
   forum
   schedules
   closures
+  stations
   feedback
   users
 }
@@ -248,7 +249,8 @@ model ComplaintEvent {
 model ComplaintAttachment {
   id          String    @id @default(cuid())
   name        String
-  dataUrl     String
+  dataUrl     String    @default("") // photos saved before Cloudinary (old data); new photos leave this empty
+  publicId    String? // Cloudinary file id; the picture itself is stored on Cloudinary
   complaintId String
   complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
 
@@ -346,9 +348,34 @@ model Faq {
   keywords    String[]
   linkHref    String?
   linkLabel   String?
+  sortOrder   Int      @default(0) // order shown on the FAQ page
   updatedAt   DateTime @default(now()) @updatedAt
   updatedById String?
   updatedBy   User?    @relation(fields: [updatedById], references: [id])
+}
+
+// Contact directory on the FAQ page (tone = card colour: primary, secondary, warn or success)
+model DirectoryContact {
+  id        String  @id @default(cuid())
+  name      String
+  focus     String
+  tone      String  @default("primary")
+  person    String?
+  phone     String?
+  email     String?
+  website   String?
+  hours     String
+  sample    Boolean @default(false) // true = made-up details for the prototype
+  sortOrder Int     @default(0)
+}
+
+// Emergency numbers shown at the top of the emergency and safety section
+model EmergencyNumber {
+  id        String @id @default(cuid())
+  label     String
+  number    String
+  note      String
+  sortOrder Int    @default(0)
 }
 
 enum StationStatus {

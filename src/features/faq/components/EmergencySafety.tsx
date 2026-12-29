@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Footprints, HardHat, Phone, PhoneCall, ShieldCheck, TriangleAlert } from "lucide-react";
 import { EMERGENCY_NUMBERS, SAFETY_CARDS } from "../data";
+import type { EmergencyNumber } from "../server";
 import { TONE } from "../tone";
 
 const ICONS = { s1: HardHat, s2: Footprints, s3: ShieldCheck } as const;
 
 /** Emergency banner (big number + call buttons) followed by three safety guidance cards. */
-export default function EmergencySafety() {
-  const [main, ...others] = EMERGENCY_NUMBERS;
+export default function EmergencySafety({ numbers = EMERGENCY_NUMBERS }: { numbers?: EmergencyNumber[] }) {
+  const [main, ...others] = numbers.length ? numbers : EMERGENCY_NUMBERS;
 
   return (
     <section id="emergency" aria-labelledby="emergency-heading" className="flex scroll-mt-44 flex-col gap-6 border-t border-border pt-8 md:scroll-mt-32">
@@ -33,7 +34,7 @@ export default function EmergencySafety() {
             <p className="mb-1 text-xs font-bold uppercase tracking-widest text-warn-foreground">In immediate danger? Call first</p>
             <p className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">{main.number}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {main.label}: {main.note.toLowerCase()}. Do not use the complaint form or the forum for urgent danger.
+              {main.label}: {main.note}. Do not use the complaint form or the forum for urgent danger.
             </p>
           </div>
         </div>

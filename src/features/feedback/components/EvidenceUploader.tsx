@@ -5,6 +5,7 @@ import { ImagePlus, Loader2, X } from "lucide-react";
 import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES, compressImage } from "@/lib/image";
 import type { FeedbackAttachment } from "@/types";
 import { LIMITS } from "../constants";
+import { uploadEvidence } from "../uploadEvidence";
 
 /** Drag-and-drop / browse uploader for photo evidence. Photos are resized in the browser. */
 export default function EvidenceUploader({
@@ -45,7 +46,10 @@ export default function EvidenceUploader({
     const added: FeedbackAttachment[] = [];
     for (const [index, file] of accepted.entries()) {
       try {
-        added.push({ id: `p${Date.now()}-${index}`, name: file.name, dataUrl: await compressImage(file) });
+        const dataUrl = await compressImage(file);
+        // Sends the photo to Cloudinary. Returns null when Cloudinary is not set up (the form then keeps the photo itself).
+        const uploaded = await uploadEvidence(dataUrl);
+        added.push({ id: `p${Date.now()}-${index}`, name: file.name, dataUrl, publicId: uploaded?.publicId });
       } catch (err) {
         problems.push(`${file.name}: ${err instanceof Error ? err.message : "could not be read."}`);
       }
@@ -83,7 +87,7 @@ export default function EvidenceUploader({
           )}
           <p className="text-sm text-foreground">
             {busy ? (
-              "Preparing your photos…"
+              "Uploading your photos…"
             ) : (
               <>
                 Drag photos here or{" "}

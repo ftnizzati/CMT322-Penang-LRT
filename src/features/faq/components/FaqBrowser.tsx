@@ -86,7 +86,7 @@ function FaqItem({ faq, words, defaultOpen }: { faq: Faq; words: string[]; defau
  * Hero with the big search bar, then the FAQ grouped by topic.
  * `children` (contact directory and emergency section) are rendered after the FAQ in the same column.
  */
-export default function FaqBrowser({ children }: { children?: ReactNode }) {
+export default function FaqBrowser({ faqs = FAQS, children }: { faqs?: Faq[]; children?: ReactNode }) {
   const [query, setQuery] = useState("");
 
   const words = useMemo(() => query.trim().toLowerCase().split(/\s+/).filter((w) => w.length > 1), [query]);
@@ -94,12 +94,18 @@ export default function FaqBrowser({ children }: { children?: ReactNode }) {
 
   const results = useMemo(
     () =>
-      FAQS.filter((f) => {
+      faqs.filter((f) => {
         if (words.length === 0) return true;
         const haystack = [f.question, f.answer, ...(f.keywords ?? [])].join(" ").toLowerCase();
         return words.every((w) => haystack.includes(w));
       }),
-    [words],
+    [faqs, words],
+  );
+
+  // Known topics keep their usual order; a topic added in the database simply follows them.
+  const categories = useMemo(
+    () => [...FAQ_CATEGORIES, ...Array.from(new Set(faqs.map((f) => f.category))).filter((c) => !FAQ_CATEGORIES.includes(c))],
+    [faqs],
   );
 
   const quickLinks = [
@@ -221,12 +227,12 @@ export default function FaqBrowser({ children }: { children?: ReactNode }) {
               </div>
             </div>
           ) : (
-            FAQ_CATEGORIES.map((category) => {
+            categories.map((category) => {
               const items = results.filter((f) => f.category === category);
               if (items.length === 0) return null;
               return (
                 <div key={category} className="flex flex-col gap-4">
-                  <h3 className={`text-sm font-semibold uppercase tracking-wider ${TONE[CATEGORY_TONE[category]].label}`}>{category}</h3>
+                  <h3 className={`text-sm font-semibold uppercase tracking-wider ${TONE[CATEGORY_TONE[category] ?? "primary"].label}`}>{category}</h3>
                   <div className="flex flex-col gap-3">
                     {items.map((faq) => (
                       <FaqItem key={`${faq.id}-${searching}`} faq={faq} words={words} defaultOpen={searching && words.length > 0} />

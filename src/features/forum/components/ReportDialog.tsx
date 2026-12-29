@@ -14,7 +14,7 @@ export default function ReportDialog({
   onClose,
 }: {
   subject: "discussion" | "reply";
-  onSubmit: (input: ReportInput) => Result;
+  onSubmit: (input: ReportInput) => Promise<Result>;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -29,7 +29,7 @@ export default function ReportDialog({
     if (d && !d.open) d.showModal();
   }, []);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
     if (!reason) {
@@ -37,7 +37,7 @@ export default function ReportDialog({
       return;
     }
     setBusy(true);
-    const result = onSubmit({ reason, details });
+    const result = await onSubmit({ reason, details });
     setBusy(false);
     if (!result.ok) {
       setError(result.error);

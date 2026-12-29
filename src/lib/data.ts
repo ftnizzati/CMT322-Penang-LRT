@@ -1,4 +1,6 @@
-import { createSeed } from "@/lib/mockData";
+// Reads the public dashboard and schedule data from the database (server only).
+import { cache } from "react";
+import { db } from "@/lib/server/db";
 import { formatDate, todayMY } from "@/lib/format";
 import type {
   AccessType,
@@ -9,8 +11,60 @@ import type {
   Zone,
 } from "@/types";
 
-// Activities do not carry an area in the seed yet. Move this onto the seed data
-// (an `area` field on each activity) once there is a backend.
+const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Loads everything once per request, however many of the functions below are used. */
+const load = cache(async (): Promise<{ announcements: Announcement[]; zones: Zone[]; activities: Activity[] }> => {
+  const [announcementRows, zoneRows, activityRows] = await Promise.all([
+    // Drafts are never loaded for the public pages.
+    db.announcement.findMany({ where: { status: "Published" } }),
+    db.zone.findMany({ include: { announcements: { select: { id: true } } } }),
+    db.activity.findMany({ orderBy: { startDate: "asc" } }),
+  ]);
+  const today = todayMY();
+
+  return {
+    announcements: announcementRows.map((a) => ({
+      ...a,
+      category: a.category as Announcement["category"],
+      area: a.area ?? undefined,
+      publishedAt: a.publishedAt.toISOString(),
+      updatedAt: a.updatedAt.toISOString(),
+    })),
+    zones: zoneRows.map((z) => ({
+      id: z.id,
+      name: z.name,
+      type: z.type === "road_closure" ? "road-closure" : z.type,
+      area: z.area,
+      lat: z.lat,
+      lng: z.lng,
+      description: z.description,
+      startDate: isoDate(z.startDate),
+      endDate: isoDate(z.endDate),
+      alternativeRoute: z.alternativeRoute ?? undefined,
+      announcementIds: z.announcements.map((a) => a.id),
+    })),
+    activities: activityRows.map((a) => {
+      const startDate = isoDate(a.startDate);
+      const endDate = isoDate(a.endDate);
+      return {
+        id: a.id,
+        title: a.title,
+        location: a.location,
+        roads: a.roads,
+        description: a.description,
+        startDate,
+        endDate,
+        timeWindow: a.timeWindow,
+        // Worked out from the dates, so it stays right without anyone editing the row.
+        status: activityStatus(startDate, endDate, today),
+        area: a.area ?? ACTIVITY_AREA[a.id],
+      };
+    }),
+  };
+});
+
+// Areas for the sample activities, whose rows were saved without one.
 const ACTIVITY_AREA: Record<string, string> = {
   ac1: "George Town",
   ac2: "Jelutong",
@@ -42,12 +96,13 @@ function activityStatus(start: string, end: string, today: string): Activity["st
 // Project-wide schedule updates apply everywhere; everything else belongs to the
 // area of the zone that references it.
 function announcementArea(item: Announcement, zones: Zone[]): string | undefined {
+  if (item.area) return item.area;
   if (item.category === "Construction Schedule") return undefined;
   return zones.find((z) => z.announcementIds.includes(item.id))?.area;
 }
 
 export async function getClosures(): Promise<Closure[]> {
-  const { zones, announcements } = createSeed();
+  const { zones, announcements } = await load();
   const today = todayMY();
 
   return zones.flatMap((zone) => {
@@ -74,9 +129,8 @@ export async function getClosures(): Promise<Closure[]> {
 /** Every area with a zone that has not ended, for the area filter. */
 export async function getAreas(): Promise<string[]> {
   const today = todayMY();
-  const areas = createSeed()
-    .zones.filter((z) => z.endDate >= today)
-    .map((z) => z.area);
+  const { zones } = await load();
+  const areas = zones.filter((z) => z.endDate >= today).map((z) => z.area);
   return Array.from(new Set(areas)).sort();
 }
 
@@ -98,11 +152,10 @@ function isExpired(item: Announcement, zones: Zone[], today: string): boolean {
 export async function getAnnouncements(
   { includeExpired = false }: { includeExpired?: boolean } = {},
 ): Promise<Announcement[]> {
-  const { announcements, zones } = createSeed();
+  const { announcements, zones } = await load();
   const today = todayMY();
 
   return announcements
-    .filter((a) => a.status === "Published") // never show drafts to the public
     .filter((a) => includeExpired || !isExpired(a, zones, today))
     .map((a) => ({ ...a, area: announcementArea(a, zones) }))
     .sort(
@@ -122,7 +175,7 @@ const UPCOMING_WINDOW_DAYS = 7;
 
 /** Staff-published notices plus current closures that have no notice yet. */
 export async function getLatestUpdates(): Promise<Announcement[]> {
-  const { zones } = createSeed();
+  const { zones } = await load();
   const today = todayMY();
   const published = await getAnnouncements(); // published only, expired removed
 
@@ -172,21 +225,19 @@ export async function getLatestUpdates(): Promise<Announcement[]> {
 }
 
 export async function getActivities(): Promise<Activity[]> {
-  const today = todayMY();
+  return (await load()).activities;
+}
 
-  return createSeed().activities.map((a) => ({
-    ...a,
-    status: activityStatus(a.startDate, a.endDate, today),
-    area: ACTIVITY_AREA[a.id],
-  }));
+export async function getZones(): Promise<Zone[]> {
+  return (await load()).zones;
 }
 
 export async function getUrgentNotices(): Promise<UrgentNotice[]> {
-  const { announcements, zones } = createSeed();
+  const { announcements, zones } = await load();
   const today = todayMY();
 
   return announcements
-    .filter((a) => a.status === "Published" && a.urgent)
+    .filter((a) => a.urgent)
     .flatMap((a) => {
       const linked = zones.filter((z) => z.announcementIds.includes(a.id));
       const zone = linked.find((z) => z.type === "road-closure") ?? linked[0];

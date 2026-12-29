@@ -36,8 +36,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const OFFLINE = { ok: false as const, error: "Could not reach the server. Please try again." };
 
 /**
- * Temporary bridge: the forum and complaints still keep their data in the browser and look users
- * up there. Remove this once those modules use the database.
+ * Temporary bridge: the admin user pages still read accounts from the browser store.
+ * Remove this once they use the database.
  */
 function copyToLocalStore(user: SessionUser) {
   updateUsers((users) => [...users.filter((u) => u.id !== user.id), { ...user, passwordHash: "" }]);
