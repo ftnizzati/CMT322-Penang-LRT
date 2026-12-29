@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, Clock, MapPin } from "lucide-react";
+import { CalendarDays, Clock, MapPin, UserRound } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import { timeAgo } from "@/lib/datetime";
 import type { Feedback } from "@/types";
@@ -10,8 +10,18 @@ export function lastActivity(item: Feedback) {
   return item.timeline.reduce((latest, e) => (e.at > latest ? e.at : latest), item.submittedAt);
 }
 
-/** One complaint in a list (public history and staff mobile list). */
-export default function ComplaintCard({ item, href, showOwner = false }: { item: Feedback; href: string; showOwner?: boolean }) {
+/** One complaint in a list (public history and staff list). */
+export default function ComplaintCard({
+  item,
+  href,
+  showOwner = false,
+  ownerName,
+}: {
+  item: Feedback;
+  href: string;
+  showOwner?: boolean;
+  ownerName?: string;
+}) {
   const step = STATUS_FLOW.indexOf(item.status);
 
   return (
@@ -40,7 +50,7 @@ export default function ComplaintCard({ item, href, showOwner = false }: { item:
         ))}
       </div>
 
-      <dl className="grid gap-1.5 text-xs text-muted-foreground sm:grid-cols-3">
+      <dl className={`grid gap-1.5 text-xs text-muted-foreground sm:grid-cols-2 ${showOwner ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
         <div className="flex items-center gap-1.5">
           <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
           <dt className="sr-only">Location</dt>
@@ -49,8 +59,15 @@ export default function ComplaintCard({ item, href, showOwner = false }: { item:
         <div className="flex items-center gap-1.5">
           <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
           <dt className="sr-only">Submitted</dt>
-          <dd>{showOwner ? `${item.userName}, ` : ""}{formatDate(item.submittedAt)}</dd>
+          <dd>{showOwner ? `${item.userName} · ` : ""}{formatDate(item.submittedAt)}</dd>
         </div>
+        {showOwner && (
+          <div className="flex items-center gap-1.5">
+            <UserRound className="size-3.5 shrink-0" aria-hidden="true" />
+            <dt className="sr-only">Handled by</dt>
+            <dd className={ownerName ? "truncate" : "truncate font-medium text-warn-foreground"}>{ownerName ?? "Not assigned"}</dd>
+          </div>
+        )}
         <div className="flex items-center gap-1.5">
           <Clock className="size-3.5 shrink-0" aria-hidden="true" />
           <dt className="sr-only">Last update</dt>

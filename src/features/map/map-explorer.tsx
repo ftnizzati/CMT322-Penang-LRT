@@ -8,6 +8,7 @@ import { periodStatus } from './period-status'
 import { canSee, reportStatus, useReports } from '@/lib/reports'
 import { MAP_CENTER, SAMPLE_STATIONS } from '@/lib/sample-data'
 import { useSession } from '@/lib/session'
+import { useSession as useAppSession } from '@/lib/useAppState'
 import { createSeed } from '@/lib/mockData'
 import { ZONE_TYPES, type Zone, type ZoneType } from '@/lib/types'
 import { ZONE_META } from '@/lib/zone-meta'
@@ -24,6 +25,8 @@ import {
   LocateFixed,
   MapPin,
   Navigation,
+  Pencil,
+  Plus,
   RotateCcw,
   Route as RouteIcon,
   TrainFront,
@@ -31,8 +34,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import { useMemo, useRef, useState, useEffect, type FormEvent } from 'react'
 import { useSearchParams } from "next/navigation";
+import { useAuth } from '@/features/auth/AuthContext'
 import { CommunityPanel } from './community-panel'
 import { distM, fetchRoute, formatDuration, geocode, type Mode, type RouteInfo, type Target } from './routing'
 import { STATION_NEARBY_M, STATION_STATUS } from './station-meta'
@@ -107,27 +112,25 @@ function LegendMarker({
   )
 }
 
-export function MapExplorer() {
+export function MapExplorer({ staffMode = false }: { staffMode?: boolean } = {}) {
   const searchParams = useSearchParams()
+  const { currentUser } = useAuth()
+  const canManageClosures =
+    staffMode &&
+    (currentUser?.role === 'admin' ||
+      (currentUser?.permissions ?? []).includes('closures'))
+  const canManageStations =
+    staffMode &&
+    (currentUser?.role === 'admin' ||
+      (currentUser?.permissions ?? []).includes('stations'))
 
   const zoneParam = searchParams.get('zone')
   const { zones, announcements } = useMemo(() => createSeed(), [])
 
-  useEffect(() => {
-    if (!zoneParam) return
-
-    const exists = zones.find(zone => zone.id === zoneParam)
-
-    if (exists) {
-      setSelectedId(zoneParam)
-
-      setTimeout(() => {
-        scrollToId('closures-heading')
-      }, 300)
-    }
-  }, [zoneParam, zones])
   // who is logged in + community reports
   const session = useSession()
+  const appSession = useAppSession()
+  const stations = appSession.state?.stations ?? SAMPLE_STATIONS
   const allReports = useReports()
   const [showCommunity, setShowCommunity] = useState(true)
   const [picking, setPicking] = useState(false)
@@ -143,7 +146,9 @@ export function MapExplorer() {
     business: true,
   })
   const [hideCompleted, setHideCompleted] = useState(true)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    zoneParam && zones.some((zone) => zone.id === zoneParam) ? zoneParam : null,
+  )
   const [resetKey, setResetKey] = useState(0)
   const [tab, setTab] = useState<'route' | 'locations'>('locations')
   const [showLegend, setShowLegend] = useState(true)
@@ -155,6 +160,18 @@ export function MapExplorer() {
   const [route, setRoute] = useState<RouteInfo | null>(null)
   const routeRequest = useRef(0)
   const [myPos, setMyPos] = useState<Target | null>(null)
+
+  useEffect(() => {
+    if (!zoneParam) return
+
+    const exists = zones.find(zone => zone.id === zoneParam)
+
+    if (exists) {
+      setTimeout(() => {
+        scrollToId('closures-heading')
+      }, 300)
+    }
+  }, [zoneParam, zones])
 
   const filtered = useMemo(
     () =>
@@ -231,13 +248,13 @@ export function MapExplorer() {
   // station cards below the map: each station with the closures/works within 500 m
   const stationCards = useMemo(
     () =>
-      SAMPLE_STATIONS.map((s) => ({
+      stations.map((s) => ({
         station: s,
         nearby: hazards.filter(
           (h) => (h.type === 'road-closure' || h.type === 'construction') && distM(s, h) <= STATION_NEARBY_M,
         ),
       })),
-    [hazards],
+    [hazards, stations],
   )
 
   async function resolvePlace(q: string): Promise<Target | null> {
@@ -250,7 +267,7 @@ export function MapExplorer() {
   async function runRoute(from: Target, to: Target, m: Mode) {
     const id = ++routeRequest.current
     try {
-      const result = await fetchRoute(from, to, m)
+      const result = await fetchRoute(from, to, m, stations)
       if (id !== routeRequest.current) return // a newer request replaced this one
       setRoute(result)
       setError(null)
@@ -530,7 +547,7 @@ export function MapExplorer() {
               <div className="flex-1 overflow-y-auto p-4 text-sm" aria-live="polite">
                 {!target ? (
                   <p className="py-6 text-center text-xs text-muted-foreground">
-                    Enter a destination, pick how you're travelling, and press Find route.
+                    Enter a destination, pick how you&apos;re travelling, and press Find route.
                   </p>
                 ) : (
                   <>
@@ -658,6 +675,7 @@ export function MapExplorer() {
           )}
           <MapCanvas
             zones={filtered}
+            stations={stations}
             announcements={announcements}
             selectedId={selectedId}
             onSelect={setSelectedId}
@@ -751,13 +769,21 @@ export function MapExplorer() {
 
       {/* Road closure details */}
       <section aria-labelledby="closures-heading" className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 id="closures-heading" className="text-lg font-semibold text-foreground">
-            Road closures
-          </h2>
-          <span className="text-xs text-muted-foreground">
-            {closures.length} closure{closures.length === 1 ? '' : 's'}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-baseline gap-2">
+            <h2 id="closures-heading" className="text-lg font-semibold text-foreground">
+              Road closures
+            </h2>
+            <span className="text-xs text-muted-foreground">
+              {closures.length} closure{closures.length === 1 ? '' : 's'}
+            </span>
+          </div>
+          {canManageClosures && (
+            <Link href="/admin/closures/create" className="btn btn-primary">
+              <Plus className="size-4" aria-hidden="true" />
+              Add closure
+            </Link>
+          )}
         </div>
         {closures.length ? (
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -783,10 +809,18 @@ export function MapExplorer() {
                     <b>Alternative route:</b> {z.alternativeRoute}
                   </p>
                 )}
-                <Button variant="outline" size="sm" className="mt-auto self-start" onClick={() => showOnMap(z.id)}>
-                  <MapPin />
-                  View on map
-                </Button>
+                <div className="mt-auto flex flex-wrap gap-2">
+                  <Button variant="outline" size="sm" onClick={() => showOnMap(z.id)}>
+                    <MapPin />
+                    View on map
+                  </Button>
+                  {canManageClosures && (
+                    <Link href={`/admin/closures/${z.id}`} className="btn btn-outline">
+                      <Pencil className="size-4" aria-hidden="true" />
+                      Edit
+                    </Link>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -798,15 +832,23 @@ export function MapExplorer() {
       </section>
 
       {/* LRT stations */}
-      {SAMPLE_STATIONS.length > 0 && (
+      {stations.length > 0 && (
         <section aria-labelledby="stations-heading" className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 id="stations-heading" className="text-lg font-semibold text-foreground">
-              LRT stations
-            </h2>
-            <span className="text-xs text-muted-foreground">
-              {SAMPLE_STATIONS.length} station{SAMPLE_STATIONS.length === 1 ? '' : 's'}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-baseline gap-2">
+              <h2 id="stations-heading" className="text-lg font-semibold text-foreground">
+                LRT stations
+              </h2>
+              <span className="text-xs text-muted-foreground">
+                {stations.length} station{stations.length === 1 ? '' : 's'}
+              </span>
+            </div>
+            {canManageStations && (
+              <Link href="/admin/stations/create" className="btn btn-primary">
+                <Plus className="size-4" aria-hidden="true" />
+                Add station
+              </Link>
+            )}
           </div>
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {stationCards.map(({ station: s, nearby }) => {
@@ -844,10 +886,18 @@ export function MapExplorer() {
                       <p className="mt-1 text-muted-foreground">No known closures or works nearby.</p>
                     )}
                   </div>
-                  <Button variant="outline" size="sm" className="mt-auto self-start" onClick={() => showOnMap(s.id)}>
-                    <MapPin />
-                    View on map
-                  </Button>
+                  <div className="mt-auto flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" onClick={() => showOnMap(s.id)}>
+                      <MapPin />
+                      View on map
+                    </Button>
+                    {canManageStations && (
+                      <Link href={`/admin/stations/${s.id}`} className="btn btn-outline">
+                        <Pencil className="size-4" aria-hidden="true" />
+                        Edit
+                      </Link>
+                    )}
+                  </div>
                 </li>
               )
             })}

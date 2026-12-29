@@ -86,6 +86,17 @@ export type Zone = {
   announcementIds: string[];
 };
 
+export type StationStatus = "open" | "under-construction" | "planned";
+
+export type Station = {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  status: StationStatus;
+  facilities?: string[];
+};
+
 export type UserRole = "community" | "staff" | "admin";
 export type Permission =
   | "announcements"
@@ -93,6 +104,7 @@ export type Permission =
   | "forum"
   | "schedules"
   | "closures"
+  | "stations"
   | "feedback"
   | "users";
 export type User = {
@@ -208,6 +220,7 @@ export interface AppState {
   announcements: Announcement[];
   activities: Activity[];
   zones: Zone[];
+  stations: Station[];
   closures: Closure[];
   forum: ForumPost[];
   feedback: Feedback[];

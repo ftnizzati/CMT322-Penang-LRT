@@ -1,15 +1,7 @@
 import { createSeed } from '@/lib/mockData'
+import type { Station } from '@/types'
 
-export type StationStatus = 'open' | 'under-construction' | 'planned'
-
-export type Station = {
-  id: string
-  name: string
-  lat: number
-  lng: number
-  status: StationStatus
-  facilities?: string[]
-}
+export type { Station, StationStatus } from '@/types'
 
 export const MAP_ZOOM = 12
 

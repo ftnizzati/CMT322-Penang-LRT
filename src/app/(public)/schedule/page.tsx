@@ -1,64 +1,63 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import {
   ChevronDown,
   Clock3,
+  GanttChart,
+  List,
   MapPin,
   Route,
   Search,
-  List,
-  GanttChart,
   X,
 } from "lucide-react";
 
+import PageHeader from "@/components/PageHeader";
 import Skeleton from "@/components/shared/Skeleton";
+import ProjectTimeline from "@/features/community/components/ProjectTimeline";
 import { useSession } from "@/lib/useAppState";
+import type { Activity } from "@/types";
 
-import ProjectTimeline 
-from "@/features/community/components/ProjectTimeline";
-
-type Status = "Ongoing" | "Upcoming" | "Completed";
+type Status = Activity["status"];
 type Filter = "All" | Status;
 type View = "list" | "timeline";
 
-const FILTERS: Filter[] = ["All", "Ongoing", "Upcoming", "Completed"];
-const STATUS_ORDER: Record<string, number> = { Ongoing: 0, Upcoming: 1, Completed: 2 };
+const filters: Filter[] = ["All", "Ongoing", "Upcoming", "Completed"];
 
-const STATUS_STYLE: Record<string, { badge: string; bar: string; dot: string }> = {
+const statusStyle: Record<Status, { badge: string; dot: string; line: string }> = {
   Ongoing: {
-    badge: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300",
-    bar: "bg-green-600",
-    dot: "bg-green-500",
+    badge: "bg-success-soft text-success",
+    dot: "bg-success",
+    line: "bg-success",
   },
   Upcoming: {
-    badge: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
-    bar: "bg-blue-600",
-    dot: "bg-blue-500",
+    badge: "bg-status-upcoming-bg text-status-upcoming-fg",
+    dot: "bg-secondary",
+    line: "bg-secondary",
   },
   Completed: {
-    badge: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
-    bar: "bg-gray-400",
-    dot: "bg-gray-400",
+    badge: "bg-muted text-muted-foreground",
+    dot: "bg-muted-foreground",
+    line: "bg-muted-foreground",
   },
 };
 
-const DAY = 86_400_000;
+const dayMs = 86_400_000;
 
 function startOfToday() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
 }
 
-function toTime(value: string | Date) {
-  const d = new Date(value);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
+function toTime(value: string) {
+  const date = new Date(value);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
 }
 
-function fmt(value: string | Date, withYear = false) {
+function formatDate(value: string, withYear = false) {
   return new Date(value).toLocaleDateString("en-MY", {
     day: "numeric",
     month: "short",
@@ -66,27 +65,24 @@ function fmt(value: string | Date, withYear = false) {
   });
 }
 
-function daysFrom(today: number, time: number) {
-  return Math.round((time - today) / DAY);
-}
+function timing(item: Activity, today: number) {
+  const start = toTime(item.startDate);
+  const end = toTime(item.endDate);
+  const days = (time: number) => Math.max(0, Math.round((time - today) / dayMs));
 
-/** Plain-language timing, e.g. "Starts in 3 days" or "Ends tomorrow". */
-function timing(status: string, start: number, end: number, today: number) {
-  const plural = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
-  if (status === "Upcoming") {
-    const n = daysFrom(today, start);
-    return n === 1 ? "Starts tomorrow" : `Starts in ${plural(n)}`;
+  if (item.status === "Upcoming") {
+    const remaining = days(start);
+    return remaining === 0 ? "Starts today" : remaining === 1 ? "Starts tomorrow" : `Starts in ${remaining} days`;
   }
-  if (status === "Ongoing") {
-    const n = daysFrom(today, end);
-    return n === 0 ? "Ends today" : n === 1 ? "Ends tomorrow" : `Ends in ${plural(n)}`;
+  if (item.status === "Ongoing") {
+    const remaining = days(end);
+    return remaining === 0 ? "Ends today" : remaining === 1 ? "Ends tomorrow" : `Ends in ${remaining} days`;
   }
-  return `Finished ${plural(Math.abs(daysFrom(today, end)))} ago`;
+  return "Completed";
 }
 
 export default function Page() {
   const { ready, state } = useSession();
-
   // Links from the home page arrive as /schedule?q=...
   const [query, setQuery] = useState(() =>
     typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("q") ?? ""
@@ -96,54 +92,54 @@ export default function Page() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   const today = useMemo(() => startOfToday(), []);
-  const all = state?.activities ?? [];
+  const all = useMemo(() => state?.activities ?? [], [state?.activities]);
 
   const counts = useMemo(() => {
-    const c: Record<Filter, number> = {
-      All: all.length,
-      Ongoing: 0,
-      Upcoming: 0,
-      Completed: 0,
-    };
-    all.forEach((a) => {
-      c[a.status as Status] += 1;
+    const result: Record<Filter, number> = { All: all.length, Ongoing: 0, Upcoming: 0, Completed: 0 };
+    all.forEach((item) => {
+      result[item.status] += 1;
     });
-    return c;
+    return result;
   }, [all]);
 
   const activities = useMemo(() => {
     const keyword = query.trim().toLowerCase();
+    const statusOrder: Record<Status, number> = { Ongoing: 0, Upcoming: 1, Completed: 2 };
+
     return all
       .filter((item) => {
-        const matchSearch =
-          keyword === "" ||
-          [item.title, item.location, item.roads, item.description]
-            .join(" ")
-            .toLowerCase()
-            .includes(keyword);
-        const matchFilter = filter === "All" || item.status === filter;
-        return matchSearch && matchFilter;
+        const searchable = [item.title, item.location, item.roads, item.description].join(" ").toLowerCase();
+        return (!keyword || searchable.includes(keyword)) && (filter === "All" || item.status === filter);
       })
       .sort(
         (a, b) =>
-          STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
+          statusOrder[a.status] - statusOrder[b.status] ||
           toTime(a.startDate) - toTime(b.startDate)
       );
   }, [all, query, filter]);
 
-  /** Zones whose name overlaps with any part of "Komtar / Jalan Magazine". */
   const zonesFor = (location: string) => {
     const parts = location
       .split(/[\/,]/)
-      .map((p) => p.trim().toLowerCase())
+      .map((part) => part.trim().toLowerCase())
       .filter(Boolean);
+
     return (state?.zones ?? []).filter((zone) => {
       const name = zone.name.toLowerCase();
-      return parts.some((p) => name.includes(p) || p.includes(name));
+      return parts.some((part) => name.includes(part) || part.includes(name));
     });
   };
 
-  if (!ready) return <Skeleton className="h-96" />;
+  if (!ready) {
+    return (
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    );
+  }
 
   const clearAll = () => {
     setQuery("");
@@ -152,157 +148,113 @@ export default function Page() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Header */}
-      <header>
-        <h1 className="text-3xl font-bold tracking-tight">Project Schedule</h1>
-        <p className="mt-2 max-w-prose text-muted-foreground">
-          See which Penang LRT Mutiara Line works are happening, where, and when.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Construction programme"
+        title="Project Schedule"
+        description="Explore current works, upcoming activities and completed milestones across the Mutiara Line."
+        variant="gradient"
+      />
 
-      {/* Search + view toggle */}
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="search"
-            aria-label="Search activities"
-            placeholder="Search by activity, location or road"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="h-12 w-full rounded-xl border bg-card pl-11 pr-4 focus-visible:outline-2 focus-visible:outline-primary"
-          />
-        </div>
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-xs md:p-5" aria-label="Schedule tools">
+        <div className="flex flex-col gap-3 md:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Search schedule"
+              placeholder="Search activity, location or road"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="h-12 w-full rounded-xl border border-border bg-background pl-12 pr-11 text-sm outline-none transition focus:border-ring [&::-webkit-search-cancel-button]:appearance-none"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+                aria-label="Clear search"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
 
-        <div
-          role="group"
-          aria-label="View"
-          className="inline-flex h-12 overflow-hidden rounded-xl border border-border bg-card"
-        >
-          {(
-            [
+          <div className="inline-flex h-12 rounded-xl border border-border bg-background p-1" role="group" aria-label="Schedule view">
+            {([
               ["list", "List", List],
               ["timeline", "Timeline", GanttChart],
-            ] as const
-          ).map(([v, label, Icon]) => (
+            ] as const).map(([value, label, Icon]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={view === value}
+                onClick={() => setView(value)}
+                className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition ${
+                  view === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                <Icon className="size-4" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter by status">
+          {filters.map((item) => (
             <button
-              key={v}
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
-              className={`flex flex-1 items-center justify-center gap-2 px-4 text-sm font-medium ${
-                view === v ? "bg-primary text-white" : "hover:bg-muted"
+              key={item}
+              type="button"
+              aria-pressed={filter === item}
+              onClick={() => setFilter(item)}
+              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition ${
+                filter === item
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background text-foreground hover:bg-muted"
               }`}
             >
-              <Icon className="size-4" />
-              {label}
+              {item}
+              <span className="ml-2 opacity-70">{counts[item]}</span>
             </button>
           ))}
         </div>
+      </section>
+
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          <span className="font-semibold text-foreground">{activities.length}</span>{" "}
+          {activities.length === 1 ? "activity" : "activities"}
+        </p>
+        {(query || filter !== "All") && (
+          <button type="button" onClick={clearAll} className="text-sm font-semibold text-link hover:text-link-hover hover:underline">
+            Clear filters
+          </button>
+        )}
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
-        {FILTERS.map((item) => (
-          <button
-            key={item}
-            aria-pressed={filter === item}
-            onClick={() => setFilter(item)}
-            className={`rounded-full border border-border px-4 py-2 text-sm shadow-sm ${
-              filter === item ? "bg-primary text-white" : "bg-card hover:bg-muted"
-            }`}
-          >
-            {item}
-            <span className="ml-2 opacity-70">{counts[item]}</span>
+      {view === "timeline" ? (
+        <ProjectTimeline />
+      ) : activities.length === 0 ? (
+        <section className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
+          <h2 className="text-xl">No activities found</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Try another road or area, or show all activities.</p>
+          <button type="button" onClick={clearAll} className="btn btn-outline mt-5">
+            Reset filters
           </button>
-        ))}
-      </div>
-
-      {/* Empty state */}
-      {activities.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-14 text-center">
-          <p className="font-medium">No works match your search</p>
-          <p className="text-sm text-muted-foreground">
-            Try a different road or area, or show all activities.
-          </p>
-          <button
-            onClick={clearAll}
-            className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted"
-          >
-            <X className="size-4" /> Clear search and filters
-          </button>
-        </div>
-      )}
-
-{/* Timeline view */}
-{view === "timeline" && activities.length > 0 && (
-<ProjectTimeline/>
-
-)}
-
-      {/* List view */}
-      {view === "list" && (
+        </section>
+      ) : (
         <div className="flex flex-col gap-4">
           {activities.map((item) => {
             const open = openId === item.id;
-            const start = toTime(item.startDate);
-            const end = toTime(item.endDate);
-            const span = Math.max(1, (end - start) / DAY + 1);
-            const done = Math.min(100, Math.max(0, (((today - start) / DAY + 1) / span) * 100));
-
             return (
-              <article
+              <ScheduleCard
                 key={item.id}
-                className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
-              >
-                <button
-                  aria-expanded={open}
-                  aria-controls={`panel-${item.id}`}
-                  onClick={() => setOpenId(open ? null : item.id)}
-                  className="flex w-full justify-between gap-4 p-5 text-left focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  <div className="flex min-w-0 flex-1 flex-col gap-3">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_STYLE[item.status].badge}`}
-                      >
-                        {item.status}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {fmt(item.startDate)} – {fmt(item.endDate)}
-                      </span>
-                      <span className="font-medium">{timing(item.status, start, end, today)}</span>
-                    </div>
-
-                    <h2 className="text-lg font-semibold leading-snug">{item.title}</h2>
-
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-2">
-                        <MapPin className="size-4 shrink-0" />
-                        {item.location}
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <Clock3 className="size-4 shrink-0" />
-                        {item.timeWindow}
-                      </span>
-                    </div>
-                  </div>
-
-                  <ChevronDown
-                    className={`mt-2 size-5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
-                  />
-                </button>
-
-                <div
-                  id={`panel-${item.id}`}
-                  className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${
-                    open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-                  }`}
-                >
-                  <div className="overflow-hidden">
-                    <Details item={item} zones={zonesFor(item.location)} />
-                  </div>
-                </div>
-              </article>
+                item={item}
+                today={today}
+                open={open}
+                zones={zonesFor(item.location)}
+                onToggle={() => setOpenId(open ? null : item.id)}
+              />
             );
           })}
         </div>
@@ -311,56 +263,82 @@ export default function Page() {
   );
 }
 
-/* ---------- Shared details panel ---------- */
-
-function Details({
+function ScheduleCard({
   item,
+  today,
+  open,
   zones,
+  onToggle,
 }: {
-  item: { roads: string; startDate: any; endDate: any; timeWindow: string; description: string };
+  item: Activity;
+  today: number;
+  open: boolean;
   zones: { id: string; name: string }[];
+  onToggle: () => void;
 }) {
+  const style = statusStyle[item.status];
+
   return (
-    <div className="space-y-5 border-t p-5 text-sm">
-      <div>
-        <h3 className="font-semibold">Roads affected</h3>
-        <p className="mt-1 flex items-center gap-2 text-muted-foreground">
-          <Route className="size-4 shrink-0" />
-          {item.roads}
-        </p>
-      </div>
+    <article className={`group overflow-hidden rounded-2xl border bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${open ? "border-primary/30 ring-1 ring-primary/10" : "border-border"}`}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={`schedule-details-${item.id}`}
+        onClick={onToggle}
+        className="flex w-full items-start gap-4 p-5 text-left outline-none md:p-6"
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${style.badge}`}>
+              <span className={`size-1.5 rounded-full ${style.dot}`} />
+              {item.status}
+            </span>
+            <span className="text-xs font-medium text-muted-foreground">{timing(item, today)}</span>
+            <span className="text-xs text-muted-foreground">{formatDate(item.startDate)} – {formatDate(item.endDate)}</span>
+          </div>
+          <h2 className="mt-3 text-lg leading-snug transition-colors group-hover:text-primary md:text-xl">{item.title}</h2>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <span className="flex items-center gap-1.5"><MapPin className="size-4 shrink-0" />{item.location}</span>
+            <span className="flex items-center gap-1.5"><Clock3 className="size-4 shrink-0" />{item.timeWindow}</span>
+          </div>
+          {!open && <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{item.description}</p>}
+        </div>
+        <div className={`grid size-10 shrink-0 place-items-center rounded-full border border-border transition ${open ? "rotate-180 bg-primary text-primary-foreground" : "text-muted-foreground group-hover:border-primary/30 group-hover:text-primary"}`}>
+          <ChevronDown className="size-5" />
+        </div>
+      </button>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className={`grid transition-[grid-template-rows] duration-200 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+        <div className="overflow-hidden">
+          <ScheduleDetails item={item} zones={zones} />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ScheduleDetails({ item, zones }: { item: Activity; zones: { id: string; name: string }[] }) {
+  return (
+    <div id={`schedule-details-${item.id}`} className="border-t border-border px-5 py-5 md:px-6">
+      <div className="grid gap-5 md:grid-cols-2">
         <div>
-          <h3 className="font-semibold">Dates</h3>
-          <p className="mt-1 text-muted-foreground">
-            {fmt(item.startDate, true)} to {fmt(item.endDate, true)}
-          </p>
+          <h3 className="text-sm font-semibold">Roads affected</h3>
+          <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground"><Route className="mt-0.5 size-4 shrink-0" />{item.roads}</p>
         </div>
         <div>
-          <h3 className="font-semibold">Working hours</h3>
-          <p className="mt-1 flex items-center gap-2 text-muted-foreground">
-            <Clock3 className="size-4 shrink-0" />
-            {item.timeWindow}
-          </p>
+          <h3 className="text-sm font-semibold">Working hours</h3>
+          <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground"><Clock3 className="mt-0.5 size-4 shrink-0" />{item.timeWindow}</p>
         </div>
       </div>
-
-      <div>
-        <h3 className="font-semibold">What is happening</h3>
-        <p className="mt-1 max-w-prose leading-relaxed text-muted-foreground">{item.description}</p>
+      <div className="mt-5">
+        <h3 className="text-sm font-semibold">What is happening</h3>
+        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{item.description}</p>
       </div>
-
       {zones.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-wrap gap-2">
           {zones.map((zone) => (
-            <Link
-              key={zone.id}
-              href={`/map?zone=${zone.id}`}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white"
-            >
-              <MapPin className="size-4" />
-              View {zone.name} on map
+            <Link key={zone.id} href={`/map?zone=${zone.id}`} className="btn btn-primary">
+              <MapPin className="size-4" /> View {zone.name} on map
             </Link>
           ))}
         </div>
@@ -368,3 +346,4 @@ function Details({
     </div>
   );
 }
+

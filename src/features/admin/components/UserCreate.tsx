@@ -33,6 +33,10 @@ const permissionOptions = [
     label: "Road Closures",
   },
   {
+    id: "stations",
+    label: "LRT Stations",
+  },
+  {
     id: "feedback",
     label: "Feedback",
   },
