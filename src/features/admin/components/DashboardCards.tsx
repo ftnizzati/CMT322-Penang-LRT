@@ -140,22 +140,22 @@ export default function DashboardCards() {
       </div>
 
       {/* Needs attention */}
-      <section aria-label="Needs attention" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section aria-label="Needs attention" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {alerts.map(({ key, icon: Icon, value, label, hint, href, tone }) => (
           <Link
             key={key}
             href={href}
-            className={`group flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+            className={`group flex min-w-0 items-center gap-2.5 rounded-xl border bg-card p-3 shadow-xs transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
               value === 0 ? "opacity-70" : ""
             }`}
           >
-            <span className={`flex size-9 items-center justify-center rounded-lg ${TONE[tone]}`}>
-              <Icon className="size-4" />
+            <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${TONE[tone]}`}>
+              <Icon className="size-4" aria-hidden="true" />
             </span>
-            <span>
-              <span className="block text-3xl font-bold leading-none">{value}</span>
-              <span className="mt-2 block text-sm font-medium">{label}</span>
-              <span className="block text-xs text-muted-foreground">
+            <span className="shrink-0 text-xl font-bold leading-none">{value}</span>
+            <span className="min-w-0 flex-1 text-right">
+              <span className="block text-xs font-semibold leading-tight" title={label}>{label}</span>
+              <span className="mt-1 block text-[10px] leading-tight text-muted-foreground">
                 {value === 0 ? "Nothing to do" : hint}
               </span>
             </span>

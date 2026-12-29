@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
+  CalendarClock,
   ChevronDown,
+  CircleCheck,
   Clock3,
+  Download,
   GanttChart,
-  List,
+  HardHat,
   MapPin,
   Plus,
   Route,
@@ -131,86 +134,124 @@ export default function ScheduleManagement() {
     setFilter("All");
   };
 
+  const exportCsv = () => {
+    const escape = (value: string | number | boolean | null | undefined) =>
+      `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const rows = [
+      ["Title", "Status", "Location", "Roads", "Start date", "End date", "Working hours"],
+      ...schedules.map((item) => [
+        item.title,
+        item.status,
+        item.location,
+        item.roads,
+        item.startDate,
+        item.endDate,
+        item.timeWindow,
+      ]),
+    ];
+    const csv = rows.map((row) => row.map(escape).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "project-schedules.csv";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-secondary">Staff console</p>
           <h1 className="mt-2 text-2xl font-bold md:text-3xl">Project Schedule</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Review project activities and manage schedules in the same public schedule view.
           </p>
         </div>
-        <Link href="/admin/schedules/create" className="btn btn-primary shrink-0">
-          <Plus className="size-4" aria-hidden="true" />
-          Add Schedule
-        </Link>
+        <div className="flex shrink-0 gap-2">
+          <button type="button" onClick={exportCsv} className="btn btn-outline">
+            <Download className="size-4" aria-hidden="true" />
+            Export CSV
+          </button>
+          <Link href="/admin/schedules/create" className="btn btn-primary">
+            <Plus className="size-4" aria-hidden="true" />
+            Add Schedule
+          </Link>
+        </div>
       </div>
 
-      <section className="rounded-2xl border border-border bg-card p-4 shadow-xs md:p-5" aria-label="Schedule tools">
-        <div className="flex flex-col gap-3 md:flex-row">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Search schedule"
-              placeholder="Search activity, location or road"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              className="h-12 w-full rounded-xl border border-border bg-background pl-12 pr-11 text-sm outline-none transition focus:border-ring [&::-webkit-search-cancel-button]:appearance-none"
-            />
-            {query && (
+      <section aria-label="Schedule overview">
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {([
+            ["All", "All activities", "All scheduled works", counts.All, GanttChart],
+            ["Ongoing", "Ongoing", "Works happening now", counts.Ongoing, HardHat],
+            ["Upcoming", "Upcoming", "Works planned ahead", counts.Upcoming, CalendarClock],
+            ["Completed", "Completed", "Finished activities", counts.Completed, CircleCheck],
+          ] as const).map(([value, label, description, count, Icon]) => (
+            <li key={value} className="min-w-0">
               <button
                 type="button"
-                onClick={() => setQuery("")}
-                className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
-                aria-label="Clear search"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(filter === value ? "All" : value)}
+                className={`w-full rounded-xl border bg-card p-3 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md ${filter === value ? "border-primary ring-2 ring-primary/15" : "border-border"}`}
               >
-                <X className="size-4" aria-hidden="true" />
+                <div className="flex items-center gap-2.5">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Icon className="size-4" /></span>
+                  <span className="text-xl font-bold leading-none">{count}</span>
+                  <span className="min-w-0 flex-1 text-right">
+                    <span className="block text-xs font-semibold">{label}</span>
+                    <span className="mt-1 block text-[10px] leading-tight text-muted-foreground">{description}</span>
+                  </span>
+                </div>
               </button>
-            )}
-          </div>
-
-          <div className="inline-flex h-12 rounded-xl border border-border bg-background p-1" role="group" aria-label="Schedule view">
-            {([
-              ["list", "List", List],
-              ["timeline", "Timeline", GanttChart],
-            ] as const).map(([value, label, Icon]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={view === value}
-                onClick={() => setView(value)}
-                className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition ${
-                  view === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                <Icon className="size-4" aria-hidden="true" />
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter by status">
-          {filters.map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={filter === item}
-              onClick={() => setFilter(item)}
-              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition ${
-                filter === item
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background text-foreground hover:bg-muted"
-              }`}
-            >
-              {item}
-              <span className="ml-2 opacity-70">{counts[item]}</span>
-            </button>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
+
+      <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr]" aria-label="Schedule filters">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Search schedule"
+            placeholder="Search activity, location or road"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="w-full rounded-lg border border-input bg-white py-2 pl-9 pr-9 text-sm text-foreground placeholder:text-muted-foreground/70 outline-none focus:border-ring [&::-webkit-search-cancel-button]:appearance-none"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:bg-muted"
+              aria-label="Clear search"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <select
+          aria-label="Filter by status"
+          value={filter}
+          onChange={(event) => setFilter(event.target.value as Filter)}
+          className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
+        >
+          {filters.map((item) => (
+            <option key={item} value={item}>{item === "All" ? "All statuses" : item}</option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Schedule view"
+          value={view}
+          onChange={(event) => setView(event.target.value as View)}
+          className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
+        >
+          <option value="list">List view</option>
+          <option value="timeline">Timeline view</option>
+        </select>
+      </div>
 
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground" aria-live="polite">

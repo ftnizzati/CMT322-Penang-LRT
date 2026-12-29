@@ -1,14 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { CheckCircle2, CircleDot, Download, Inbox, Search, Wrench } from "lucide-react";
 import { inputClass } from "@/components/shared/FormField";
 import Skeleton from "@/components/shared/Skeleton";
 import { useSession } from "@/lib/useAppState";
 import type { FeedbackCategory, FeedbackStatus } from "@/types";
-import { COMPLAINT_CATEGORIES, STATUS_FLOW } from "../constants";
-import { StatusBadge } from "./badges";
+import { COMPLAINT_CATEGORIES, STATUS_DESCRIPTION, STATUS_FLOW } from "../constants";
 import ComplaintCard, { lastActivity } from "./ComplaintCard";
+
+const STATUS_CARDS = {
+  Received: { icon: Inbox, iconWrap: "bg-primary/10 text-primary", accent: "bg-primary" },
+  "Under Review": { icon: CircleDot, iconWrap: "bg-status-ongoing-bg text-status-ongoing-fg", accent: "bg-status-ongoing-fg" },
+  "In Progress": { icon: Wrench, iconWrap: "bg-status-upcoming-bg text-status-upcoming-fg", accent: "bg-status-upcoming-fg" },
+  Resolved: { icon: CheckCircle2, iconWrap: "bg-status-completed-bg text-status-completed-fg", accent: "bg-status-completed-fg" },
+} satisfies Record<FeedbackStatus, { icon: typeof Inbox; iconWrap: string; accent: string }>;
 
 export default function StaffComplaintList() {
   const { ready, state, user } = useSession();
@@ -37,41 +43,63 @@ export default function StaffComplaintList() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
         <h1 className="text-2xl font-bold text-foreground md:text-3xl">Complaint management</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Review complaints from the public, send official responses and update their status.
           {unassigned > 0 && <span className="font-medium text-warn-foreground"> {unassigned} open complaint{unassigned === 1 ? " is" : "s are"} not assigned yet.</span>}
         </p>
-      </div>
-
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{rows.length} complaint{rows.length === 1 ? "" : "s"} shown</p>
+        </div>
         <a href="/api/complaints/export" download className="btn btn-outline h-10 shrink-0">
+          <Download className="size-4" aria-hidden="true" />
           Export CSV
         </a>
       </div>
 
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {STATUS_FLOW.map((s) => {
-          const active = status === s;
-          return (
-            <li key={s}>
-              <button
-                type="button"
-                aria-pressed={active}
-                onClick={() => setStatus(active ? "all" : s)}
-                className={`flex w-full flex-col items-start gap-1 rounded-xl border bg-card p-4 text-left shadow-xs transition-colors hover:bg-muted/60 ${
-                  active ? "border-secondary ring-2 ring-secondary/20" : "border-border"
-                }`}
-              >
-                <span className="text-3xl font-bold text-foreground">{all.filter((f) => f.status === s).length}</span>
-                <StatusBadge status={s} />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <section aria-labelledby="complaint-overview-heading">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 id="complaint-overview-heading" className="text-sm font-semibold text-foreground">Complaint overview</h2>
+          {status !== "all" && (
+            <button type="button" onClick={() => setStatus("all")} className="text-xs font-semibold text-secondary hover:underline">
+              Clear status filter
+            </button>
+          )}
+        </div>
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {STATUS_FLOW.map((s) => {
+            const active = status === s;
+            const count = all.filter((f) => f.status === s).length;
+            const { icon: Icon, iconWrap, accent } = STATUS_CARDS[s];
+            return (
+              <li key={s} className="min-w-0">
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setStatus(active ? "all" : s)}
+                  className={`group relative w-full overflow-hidden rounded-xl border bg-card p-3 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md ${
+                    active ? "border-primary ring-2 ring-primary/15" : "border-border"
+                  }`}
+                >
+                  <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${accent} transition-opacity ${active ? "opacity-100" : "opacity-0 group-hover:opacity-60"}`} />
+                  <div className="flex items-center gap-2.5">
+                    <div className={`grid size-9 shrink-0 place-items-center rounded-lg ${iconWrap}`}>
+                      <Icon className="size-4" aria-hidden="true" />
+                    </div>
+                    <span className="text-xl font-bold leading-none text-foreground">{count}</span>
+                    <div className="min-w-0 flex-1 text-right">
+                      <p className="text-xs font-semibold leading-tight text-foreground">{s}</p>
+                      <p className="mt-1 line-clamp-2 text-[10px] leading-tight text-muted-foreground">
+                        {STATUS_DESCRIPTION[s]}
+                      </p>
+                    </div>
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="relative">

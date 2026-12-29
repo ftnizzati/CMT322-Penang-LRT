@@ -9,9 +9,6 @@ export default function StaffMapPage() {
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-          Staff console
-        </p>
         <h1 className="text-2xl font-bold text-navy">Construction map</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">
           Review construction zones, road closures, community reports, and route impacts.

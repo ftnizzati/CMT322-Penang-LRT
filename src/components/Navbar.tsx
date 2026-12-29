@@ -69,9 +69,9 @@ const NAV: NavItem[] = [
 
 const STAFF_NAV: NavItem[] = [
   { href: "/admin", label: "Dashboard" },
-  { href: "/admin/map", label: "Map" },
   { href: "/admin/announcements", label: "Announcements" },
   { href: "/admin/schedules", label: "Schedules" },
+  { href: "/admin/map", label: "Map" },
   { href: "/admin/forum", label: "Forum Moderation" },
   { href: "/admin/complaints", label: "Complaints" },
   { href: "/admin/users", label: "Users" },
