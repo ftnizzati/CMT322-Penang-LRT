@@ -8,10 +8,9 @@ import FilterChips from "@/components/shared/FilterChips";
 import { inputClass } from "@/components/shared/FormField";
 import Skeleton from "@/components/shared/Skeleton";
 import { timeAgo } from "@/lib/datetime";
-import { useSession } from "@/lib/useAppState";
-import type { ForumCategory, ForumPost, User } from "@/types";
-import { hasReported } from "../actions";
+import type { ForumCategory, ForumPost } from "@/types";
 import { FORUM_CATEGORIES } from "../constants";
+import { useForum } from "../useForum";
 import AuthorAvatar from "./AuthorAvatar";
 import { ForumCategoryBadge, ReportedBadge, TeamBadge } from "./badges";
 import ForumHeader from "./ForumHeader";
@@ -20,7 +19,7 @@ type Sort = "activity" | "newest" | "replies";
 const lastActive = (p: ForumPost) => p.replies.reduce((l, r) => (r.createdAt > l ? r.createdAt : l), p.createdAt);
 
 export default function ForumList() {
-  const { ready, state, user, isStaff } = useSession();
+  const { ready, posts: all, failed, user } = useForum();
   const router = useRouter();
   const searchParams = useSearchParams();
   const mineOnly = !!user && searchParams.get("mine") === "1";
@@ -33,11 +32,8 @@ export default function ForumList() {
   const [query, setQuery] = useState("");
 
   const posts = useMemo(
-    () =>
-      (state?.forum ?? []).filter(
-        (p) => (isStaff || !p.hidden) && (!mineOnly || p.authorId === user?.id),
-      ),
-    [state, isStaff, mineOnly, user],
+    () => all.filter((p) => !mineOnly || p.authorId === user?.id),
+    [all, mineOnly, user],
   );
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -47,16 +43,6 @@ export default function ForumList() {
         sort === "newest" ? b.createdAt.localeCompare(a.createdAt) : sort === "replies" ? b.replies.length - a.replies.length : lastActive(b).localeCompare(lastActive(a)),
       );
   }, [posts, category, sort, query]);
-
-  const stats = useMemo(() => {
-    if (!state) return null;
-    const open = state.forum.filter((p) => isStaff || !p.hidden);
-    return {
-      discussions: open.length,
-      replies: open.reduce((n, p) => n + p.replies.filter((r) => isStaff || !r.hidden).length, 0),
-      official: open.filter((p) => p.replies.some((r) => r.official && (isStaff || !r.hidden))).length,
-    };
-  }, [state, isStaff]);
 
   const filtering = category !== "all" || query.trim() !== "";
   const clearFilters = () => {
@@ -69,7 +55,6 @@ export default function ForumList() {
       <ForumHeader
         query={query}
         onQueryChange={setQuery}
-        stats={stats}
       />
 
       <div className="grid gap-8 lg:grid-cols-[1.6fr_1fr] lg:items-start">
@@ -117,6 +102,10 @@ export default function ForumList() {
               <Skeleton className="h-28" />
               <Skeleton className="h-28" />
             </>
+          ) : failed && all.length === 0 ? (
+            <p role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/10 p-5 text-sm font-medium text-destructive">
+              The forum could not be loaded. Please refresh the page to try again.
+            </p>
           ) : visible.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input bg-card px-6 py-12 text-center">
               <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -141,7 +130,7 @@ export default function ForumList() {
             <ul className="flex flex-col gap-4">
               {visible.map((p) => (
                 <li key={p.id}>
-                  <ThreadCard post={p} users={state?.users ?? []} isStaff={isStaff} viewerId={user?.id} />
+                  <ThreadCard post={p} />
                 </li>
               ))}
             </ul>
@@ -168,19 +157,16 @@ export default function ForumList() {
   );
 }
 
-function ThreadCard({ post, users, isStaff, viewerId }: { post: ForumPost; users: User[]; isStaff: boolean; viewerId?: string }) {
-  const author = users.find((u) => u.id === post.authorId);
-  const byTeam = !!author && author.role !== "community";
+function ThreadCard({ post }: { post: ForumPost }) {
   const official = post.replies.some((r) => r.official && !r.hidden);
-  const youReported = hasReported(post.reports, viewerId);
   return (
     <article className="group relative flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs transition-all hover:border-secondary/50 hover:shadow-md focus-within:border-secondary/50 focus-within:shadow-md">
       <div className="flex flex-wrap items-center gap-2">
         <ForumCategoryBadge category={post.category} />
-        {byTeam && <TeamBadge />}
+        {post.authorIsTeam && <TeamBadge />}
         {official && <TeamBadge label="Official reply" />}
-        {isStaff && post.reported && <ReportedBadge />}
-        {youReported && <span className="text-xs text-muted-foreground">You reported this</span>}
+        {post.reported && <ReportedBadge />}
+        {post.reportedByMe && <span className="text-xs text-muted-foreground">You reported this</span>}
         {post.hidden && (
           <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
             <EyeOff className="size-3" aria-hidden="true" />
@@ -199,7 +185,7 @@ function ThreadCard({ post, users, isStaff, viewerId }: { post: ForumPost; users
           <span>· {timeAgo(post.createdAt)}</span>
         </span>
         <span className="inline-flex items-center gap-3">
-          <span className="inline-flex items-center gap-1"><Heart className="size-3.5" aria-hidden="true" />{post.likes?.length ?? 0}<span className="sr-only"> likes</span></span>
+          <span className="inline-flex items-center gap-1"><Heart className="size-3.5" aria-hidden="true" />{post.likeCount ?? 0}<span className="sr-only"> likes</span></span>
           <span className="inline-flex items-center gap-1"><MessageCircle className="size-3.5" aria-hidden="true" />{post.replies.length} {post.replies.length === 1 ? "reply" : "replies"}</span>
         </span>
       </div>

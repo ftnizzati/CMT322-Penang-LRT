@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ChevronDown,
   Clock3,
@@ -16,8 +16,9 @@ import {
 import PageHeader from "@/components/PageHeader";
 import Skeleton from "@/components/shared/Skeleton";
 import ProjectTimeline from "@/features/community/components/ProjectTimeline";
+import { getScheduleAction } from "@/features/community/server";
 import { useSession } from "@/lib/useAppState";
-import type { Activity } from "@/types";
+import type { Activity, Zone } from "@/types";
 
 type Status = Activity["status"];
 type Filter = "All" | Status;
@@ -92,7 +93,25 @@ export default function Page() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   const today = useMemo(() => startOfToday(), []);
-  const all = useMemo(() => state?.activities ?? [], [state?.activities]);
+
+  // The schedule saved in the database, plus works added in this browser by the admin
+  // schedule pages (they are not connected to the database yet).
+  const [saved, setSaved] = useState<{ activities: Activity[]; zones: Zone[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    getScheduleAction()
+      .then((data) => { if (!cancelled) setSaved(data); })
+      .catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const localActivities = state?.activities;
+  const all = useMemo(() => {
+    if (!saved) return [];
+    const savedIds = new Set(saved.activities.map((a) => a.id));
+    return [...saved.activities, ...(localActivities ?? []).filter((a) => !savedIds.has(a.id))];
+  }, [saved, localActivities]);
 
   const counts = useMemo(() => {
     const result: Record<Filter, number> = { All: all.length, Ongoing: 0, Upcoming: 0, Completed: 0 };
@@ -124,13 +143,21 @@ export default function Page() {
       .map((part) => part.trim().toLowerCase())
       .filter(Boolean);
 
-    return (state?.zones ?? []).filter((zone) => {
+    return (saved?.zones ?? []).filter((zone) => {
       const name = zone.name.toLowerCase();
       return parts.some((part) => name.includes(part) || part.includes(name));
     });
   };
 
-  if (!ready) {
+  if (failed) {
+    return (
+      <p role="alert" className="rounded-2xl border bg-card p-6 text-sm">
+        The schedule could not be loaded. Please refresh the page to try again.
+      </p>
+    );
+  }
+
+  if (!ready || !saved) {
     return (
       <div className="flex flex-col gap-6">
         <Skeleton className="h-48 w-full" />

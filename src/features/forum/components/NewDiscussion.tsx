@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import FormField, { inputClass } from "@/components/shared/FormField";
 import Skeleton from "@/components/shared/Skeleton";
-import { useSession } from "@/lib/useAppState";
+import { useAuth } from "@/features/auth/AuthContext";
 import type { FeedbackAttachment, SessionUser } from "@/types";
 import { createPost } from "../actions";
 import { FORUM_CATEGORIES, FORUM_IMAGE_LIMITS, FORUM_LIMITS } from "../constants";
@@ -14,8 +14,8 @@ import ForumImageUploader from "./ForumImageUploader";
 
 /** Full page for starting a discussion. Guests are sent to log in by RequireAuth. */
 export default function NewDiscussion() {
-  const { ready, user } = useSession();
-  if (!ready || !user) return <Skeleton className="h-96" />;
+  const { currentUser: user } = useAuth();
+  if (!user) return <Skeleton className="h-96" />;
   return <Form user={user} />;
 }
 
@@ -27,11 +27,11 @@ function Form({ user }: { user: SessionUser }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy || uploading) return;
     setBusy(true);
-    const r = createPost({ ...v, attachments: photos }, user);
+    const r = await createPost({ ...v, attachments: photos });
     if (!r.ok) {
       setBusy(false);
       setError(r.error);

@@ -122,9 +122,8 @@ export type User = {
 
 export type ForumReportReason = "spam" | "inappropriate" | "harassment" | "misleading" | "other";
 
-/** One member's report of a discussion or reply (one report per account). */
+/** One member's report of a discussion or reply. The reporter is not named. */
 export type ForumReport = {
-  reporterId: string;
   reason: ForumReportReason;
   details?: string;
   createdAt: string;
@@ -139,6 +138,8 @@ export type ForumReply = {
   official: boolean;
   reported: boolean;
   hidden: boolean;
+  reportedByMe?: boolean;
+  /** Sent to moderators only. */
   reports?: ForumReport[];
 };
 
@@ -155,8 +156,11 @@ export type ForumPost = {
   replies: ForumReply[];
   /** Optional photos (compressed JPEG data URLs). */
   attachments?: FeedbackAttachment[];
-  /** Ids of the accounts that liked this discussion. */
-  likes?: string[];
+  authorIsTeam?: boolean;
+  likeCount?: number;
+  likedByMe?: boolean;
+  reportedByMe?: boolean;
+  /** Sent to moderators only. */
   reports?: ForumReport[];
 };
 

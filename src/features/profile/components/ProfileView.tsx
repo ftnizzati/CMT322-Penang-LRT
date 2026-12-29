@@ -27,6 +27,7 @@ import { STATUS_FLOW } from "@/features/feedback/constants";
 import { timeAgo } from "@/lib/datetime";
 import { formatDate } from "@/lib/format";
 import { useSession } from "@/lib/useAppState";
+import { useForum } from "@/features/forum/useForum";
 import type { SessionUser } from "@/types";
 
 const ROLE_LABEL: Record<SessionUser["role"], string> = {
@@ -123,6 +124,7 @@ function ActivityOverview({
   state: ReturnType<typeof useSession>["state"];
   isStaff: boolean;
 }) {
+  const { posts } = useForum();
   if (isStaff) {
     return (
       <section aria-labelledby="activity-heading" className={`${cardClass} p-6`}>
@@ -143,11 +145,11 @@ function ActivityOverview({
   const complaints = (state?.feedback ?? [])
     .filter((f) => f.userId === user.id)
     .sort((a, b) => lastActivity(b).localeCompare(lastActivity(a)));
-  const myPosts = (state?.forum ?? [])
+  const myPosts = posts
     .filter((p) => p.authorId === user.id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const replies =
-    state?.forum.reduce((n, p) => n + p.replies.filter((r) => r.authorId === user.id).length, 0) ?? 0;
+    posts.reduce((n, p) => n + p.replies.filter((r) => r.authorId === user.id).length, 0);
   const unread = complaints.filter((f) => f.unreadByUser).length;
   const open = complaints.filter((f) => f.status !== "Resolved").length;
 

@@ -6,10 +6,10 @@ import { AlertTriangle, Check, ChevronDown, Link2, MapPin, Search, X } from "luc
 
 import PageHeader from "@/components/PageHeader";
 import { getPublishedAnnouncements } from "@/features/announcements/server";
-import type { Announcement } from "@/types";
+import { getScheduleAction } from "@/features/community/server";
+import type { Announcement, Zone } from "@/types";
 import Skeleton from "@/components/shared/Skeleton";
 import { formatDate } from "@/lib/format";
-import { useSession } from "@/lib/useAppState";
 
 const categories = [
   "All",
@@ -21,7 +21,6 @@ const categories = [
 ] as const;
 
 export default function Page() {
-  const { ready, state } = useSession();
   // Links from the home page and the map arrive as /announcements?q=...
   const [query, setQuery] = useState(() =>
       typeof window === "undefined"
@@ -31,13 +30,19 @@ export default function Page() {
 
   // Announcements published by the project team (saved in the database).
   const [published, setPublished] =
-    useState<Announcement[]>([]);
+    useState<Announcement[] | null>(null);
+  const [zones, setZones] = useState<Zone[]>([]);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    getPublishedAnnouncements()
-      .then((rows) => { if (!cancelled) setPublished(rows); })
-      .catch(() => {});
+    Promise.all([getPublishedAnnouncements(), getScheduleAction()])
+      .then(([rows, schedule]) => {
+        if (cancelled) return;
+        setZones(schedule.zones);
+        setPublished(rows);
+      })
+      .catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
   }, []);
   const [category, setCategory] = useState<(typeof categories)[number]>("All");
@@ -59,15 +64,8 @@ export default function Page() {
   const announcements = useMemo(() => {
     const keyword = query.trim().toLowerCase();
 
-    const savedIds = new Set(published.map((item) => item.id));
-
-    return [
-      ...published,
-      ...(state?.announcements ?? []).filter((item) => !savedIds.has(item.id)),
-    ]
+    return (published ?? [])
       .filter((item)=>{
-
-        if (item.status !== "Published") return false;
 
         const matchSearch =
           keyword === "" ||
@@ -95,7 +93,6 @@ export default function Page() {
 
 
   },[
-    state,
     published,
     query,
     category
@@ -103,7 +100,15 @@ export default function Page() {
 
 
 
-  if (!ready) {
+  if (failed) {
+    return (
+      <p role="alert" className="rounded-2xl border bg-card p-6 text-sm">
+        Announcements could not be loaded. Please refresh the page to try again.
+      </p>
+    );
+  }
+
+  if (!published) {
     return (
       <div className="flex flex-col gap-6">
         <Skeleton className="h-48 w-full" />
@@ -202,7 +207,7 @@ export default function Page() {
         <div className="flex flex-col gap-4">
           {announcements.map((item) => {
             const isOpen = openId === item.id;
-            const relatedZone = state?.zones?.find((zone) => zone.announcementIds?.includes(item.id));
+            const relatedZone = zones.find((zone) => zone.announcementIds?.includes(item.id));
 
             return (
               <article
