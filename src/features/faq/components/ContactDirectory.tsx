@@ -1,12 +1,12 @@
 import { Clock, Contact, Globe, Mail, Phone, UserRound, Building2, Route, Landmark, Headset } from "lucide-react";
-import { DIRECTORY } from "../data";
+import { DIRECTORY, type DirectoryEntry } from "../data";
 import { TONE } from "../tone";
 
 const ICONS = { c1: Headset, c2: Building2, c3: Route, c4: Landmark } as const;
 const link = "font-medium text-secondary hover:underline";
 
 /** Contact directory: a 2-column grid of cards, each with person, phone, email and opening hours. */
-export default function ContactDirectory() {
+export default function ContactDirectory({ entries = DIRECTORY }: { entries?: DirectoryEntry[] }) {
   return (
     <section id="directory" aria-labelledby="directory-heading" className="flex scroll-mt-44 flex-col gap-6 border-t border-border pt-8 md:scroll-mt-32">
       <div className="flex items-center gap-3 pb-2">
@@ -22,7 +22,7 @@ export default function ContactDirectory() {
       </div>
 
       <ul className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {DIRECTORY.map((d) => {
+        {entries.map((d) => {
           const tone = TONE[d.tone];
           const Icon = ICONS[d.id as keyof typeof ICONS] ?? Building2;
           return (

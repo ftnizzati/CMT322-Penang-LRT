@@ -190,7 +190,9 @@ export type FeedbackCategory =
   | "Dust & Cleanliness"
   | "Construction Schedule"
   | "Other";
-export type FeedbackAttachment = { id: string; name: string; dataUrl: string };
+// `dataUrl` is the address of the picture (a Cloudinary link, or old photos saved as data).
+// `publicId` is the Cloudinary file id, set once the photo has been uploaded.
+export type FeedbackAttachment = { id: string; name: string; dataUrl: string; publicId?: string };
 export type TimelineEvent = FeedbackTimelineEntry;
 export type TimelineEventType = FeedbackTimelineEntry["type"];
 export type ForumCategory =

@@ -4,7 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { createSeed } from "../src/lib/mockData";
 import { SAMPLE_STATIONS } from "../src/lib/sample-data";
-import { FAQS } from "../src/features/faq/data";
+import { DIRECTORY, EMERGENCY_NUMBERS, FAQS } from "../src/features/faq/data";
 
 const db = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DIRECT_URL! }),
@@ -98,8 +98,9 @@ async function main() {
     await db.station.upsert({ where: { id: s.id }, update: {}, create: data });
   }
 
-  for (const f of FAQS) {
+  for (const [index, f] of FAQS.entries()) {
     const data = {
+      sortOrder: index + 1,
       id: f.id,
       category: f.category,
       question: f.question,
@@ -108,13 +109,37 @@ async function main() {
       linkHref: f.link?.href,
       linkLabel: f.link?.label,
     };
-    await db.faq.upsert({ where: { id: f.id }, update: {}, create: data });
+    // Only the order is refreshed, so wording edited later by staff is never overwritten.
+    await db.faq.upsert({ where: { id: f.id }, update: { sortOrder: index + 1 }, create: data });
+  }
+
+  // Contact directory and emergency numbers shown on the FAQ page.
+  for (const [index, d] of DIRECTORY.entries()) {
+    const data = {
+      id: d.id,
+      name: d.name,
+      focus: d.focus,
+      tone: d.tone,
+      person: d.person,
+      phone: d.phone,
+      email: d.email,
+      website: d.website,
+      hours: d.hours,
+      sample: d.sample ?? false,
+      sortOrder: index + 1,
+    };
+    await db.directoryContact.upsert({ where: { id: d.id }, update: { sortOrder: index + 1 }, create: data });
+  }
+  for (const [index, e] of EMERGENCY_NUMBERS.entries()) {
+    const data = { id: e.id, label: e.label, number: e.number, note: e.note, sortOrder: index + 1 };
+    await db.emergencyNumber.upsert({ where: { id: e.id }, update: { sortOrder: index + 1 }, create: data });
   }
 
   console.log(
     `Done: ${await db.user.count()} users, ${await db.announcement.count()} announcements, ` +
       `${await db.activity.count()} activities, ${await db.zone.count()} zones, ` +
-      `${await db.station.count()} stations, ${await db.faq.count()} FAQs.`,
+      `${await db.station.count()} stations, ${await db.faq.count()} FAQs, ` +
+      `${await db.directoryContact.count()} contacts, ${await db.emergencyNumber.count()} emergency numbers.`,
   );
 }
 
