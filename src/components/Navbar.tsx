@@ -168,7 +168,7 @@ function Avatar({ name, className }: { name: string; className: string }) {
 const menuItemClass =
   "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none";
 
-function UserMenu({ user, onLogout }: { user: SessionUser; onLogout: () => void }) {
+function UserMenu({ user, onLogout, onOpen }: { user: SessionUser; onLogout: () => void; onOpen: () => void }) {
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -220,6 +220,7 @@ function UserMenu({ user, onLogout }: { user: SessionUser; onLogout: () => void 
   function onTriggerKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
     if (e.key === "ArrowDown") {
       e.preventDefault();
+      onOpen();
       setOpen(true);
       requestAnimationFrame(() => items()[0]?.focus());
     }
@@ -230,7 +231,10 @@ function UserMenu({ user, onLogout }: { user: SessionUser; onLogout: () => void 
       <button
         ref={trigger}
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (!open) onOpen();
+          setOpen(!open);
+        }}
         onKeyDown={onTriggerKeyDown}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -349,8 +353,9 @@ const isActive = (href: string) => {
         </Link>
 
         <ul
-          className={`hidden items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex ${
-            inConsole ? "max-w-[52vw] shrink" : ""
+          className={`hidden items-center gap-1 md:flex ${
+            // Scrolls only in the console: scrolling would cut off the Complaints dropdown.
+            inConsole ? "max-w-[52vw] shrink overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : ""
           }`}
         >
           {items.map((item) => {
@@ -398,7 +403,8 @@ const isActive = (href: string) => {
                   {currentUser?.role === "admin" ? "Admin" : "Staff"}
                 </span>
               )}
-              <UserMenu user={currentUser} onLogout={logout} />
+              {/* Only one menu is open at a time on small screens. */}
+              <UserMenu user={currentUser} onLogout={logout} onOpen={() => setOpenAt(null)} />
             </>
           ) : (
             <>
@@ -424,7 +430,7 @@ const isActive = (href: string) => {
       </nav>
 
       {menuOpen && (
-        <div id="mobile-menu" className="absolute inset-x-0 top-full z-50 border-b border-border bg-card shadow-lg md:hidden">
+        <div id="mobile-menu" className="absolute inset-x-0 top-full z-40 border-b border-border bg-card shadow-lg md:hidden">
           <ul className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3">
             {mobileLinks.map((link) => (
               <li key={link.href}>
