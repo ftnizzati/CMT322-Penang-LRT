@@ -10,6 +10,49 @@ const db = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DIRECT_URL! }),
 });
 
+type Seed = ReturnType<typeof createSeed>;
+
+/** Sample discussions. Rows that already exist are left alone, so it is safe to run again. */
+async function seedForum(forum: Seed["forum"], users: Seed["users"], passwordHash: string) {
+  // Look accounts up by email, because their id differs if they registered through the website.
+  const idFor = new Map<string, string>();
+  for (const u of users) {
+    const row = await db.user.findUniqueOrThrow({ where: { email: u.email.toLowerCase() } });
+    idFor.set(u.id, row.id);
+  }
+  // A blocked account owns the sample spam post, which gives moderators something to review.
+  const spammer = await db.user.upsert({
+    where: { email: "spam@demo.my" },
+    update: {},
+    create: { name: "Spam Account", email: "spam@demo.my", passwordHash, active: false },
+  });
+
+  for (const p of forum) {
+    if (await db.forumPost.findUnique({ where: { id: p.id } })) continue;
+    await db.forumPost.create({
+      data: {
+        id: p.id,
+        title: p.title,
+        category: p.category,
+        body: p.body,
+        createdAt: new Date(p.createdAt),
+        reported: p.reported,
+        authorId: p.reported ? spammer.id : idFor.get(p.authorId)!,
+        replies: {
+          create: p.replies.map((r) => ({
+            id: r.id,
+            body: r.body,
+            createdAt: new Date(r.createdAt),
+            official: r.official,
+            authorId: idFor.get(r.authorId)!,
+          })),
+        },
+        flags: p.reported ? { create: { reason: "spam", reporterId: idFor.get("u1")! } } : undefined,
+      },
+    });
+  }
+}
+
 async function main() {
   const password = process.env.SEED_PASSWORD;
   if (!password || password.length < 10) {
@@ -111,10 +154,13 @@ async function main() {
     await db.faq.upsert({ where: { id: f.id }, update: {}, create: data });
   }
 
+  await seedForum(seed.forum, seed.users, passwordHash);
+
   console.log(
     `Done: ${await db.user.count()} users, ${await db.announcement.count()} announcements, ` +
       `${await db.activity.count()} activities, ${await db.zone.count()} zones, ` +
-      `${await db.station.count()} stations, ${await db.faq.count()} FAQs.`,
+      `${await db.station.count()} stations, ${await db.faq.count()} FAQs, ` +
+      `${await db.forumPost.count()} discussions.`,
   );
 }
 

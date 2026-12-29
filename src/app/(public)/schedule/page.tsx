@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ChevronDown,
@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 
 import Skeleton from "@/components/shared/Skeleton";
+import { getScheduleAction } from "@/features/community/server";
 import { useSession } from "@/lib/useAppState";
+import type { Activity, Zone } from "@/types";
 
 import ProjectTimeline 
 from "@/features/community/components/ProjectTimeline";
@@ -96,7 +98,25 @@ export default function Page() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   const today = useMemo(() => startOfToday(), []);
-  const all = state?.activities ?? [];
+
+  // The schedule saved in the database, plus works added in this browser by the admin
+  // schedule pages (they are not connected to the database yet).
+  const [saved, setSaved] = useState<{ activities: Activity[]; zones: Zone[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    getScheduleAction()
+      .then((data) => { if (!cancelled) setSaved(data); })
+      .catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const localActivities = state?.activities;
+  const all = useMemo(() => {
+    if (!saved) return [];
+    const savedIds = new Set(saved.activities.map((a) => a.id));
+    return [...saved.activities, ...(localActivities ?? []).filter((a) => !savedIds.has(a.id))];
+  }, [saved, localActivities]);
 
   const counts = useMemo(() => {
     const c: Record<Filter, number> = {
@@ -137,13 +157,20 @@ export default function Page() {
       .split(/[\/,]/)
       .map((p) => p.trim().toLowerCase())
       .filter(Boolean);
-    return (state?.zones ?? []).filter((zone) => {
+    return (saved?.zones ?? []).filter((zone) => {
       const name = zone.name.toLowerCase();
       return parts.some((p) => name.includes(p) || p.includes(name));
     });
   };
 
-  if (!ready) return <Skeleton className="h-96" />;
+  if (failed) {
+    return (
+      <p role="alert" className="rounded-xl border bg-card p-6 text-sm">
+        The schedule could not be loaded. Please refresh the page to try again.
+      </p>
+    );
+  }
+  if (!ready || !saved) return <Skeleton className="h-96" />;
 
   const clearAll = () => {
     setQuery("");
@@ -246,8 +273,6 @@ export default function Page() {
             const open = openId === item.id;
             const start = toTime(item.startDate);
             const end = toTime(item.endDate);
-            const span = Math.max(1, (end - start) / DAY + 1);
-            const done = Math.min(100, Math.max(0, (((today - start) / DAY + 1) / span) * 100));
 
             return (
               <article
@@ -317,7 +342,7 @@ function Details({
   item,
   zones,
 }: {
-  item: { roads: string; startDate: any; endDate: any; timeWindow: string; description: string };
+  item: { roads: string; startDate: string; endDate: string; timeWindow: string; description: string };
   zones: { id: string; name: string }[];
 }) {
   return (

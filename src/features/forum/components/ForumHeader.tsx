@@ -3,17 +3,13 @@
 import Link from "next/link";
 import { MessagesSquare, Plus, Search, Users, X } from "lucide-react";
 
-export type ForumStats = { discussions: number; replies: number; official: number };
-
-/** Community hero for the forum page: headline, live search, start button and real stats. */
+/** Community hero for the forum page: headline, live search and start button. */
 export default function ForumHeader({
   query,
   onQueryChange,
-  stats,
 }: {
   query: string;
   onQueryChange: (value: string) => void;
-  stats: ForumStats | null;
 }) {
   return (
     <header
