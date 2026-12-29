@@ -125,7 +125,7 @@ export default function AnnouncementList() {
         <div>
           <h1 className="mt-2 text-2xl font-bold text-foreground md:text-3xl">Announcements</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Review public announcements and manage drafts from the same announcement view.
+            Review public announcements and manage drafts.
           </p>
         </div>
         <div className="flex shrink-0 gap-2">

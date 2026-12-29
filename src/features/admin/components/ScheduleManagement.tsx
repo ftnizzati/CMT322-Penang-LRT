@@ -164,7 +164,7 @@ export default function ScheduleManagement() {
         <div>
           <h1 className="mt-2 text-2xl font-bold md:text-3xl">Project Schedule</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Review project activities and manage schedules in the same public schedule view.
+            Review project activities and manage schedules.
           </p>
         </div>
         <div className="flex shrink-0 gap-2">
