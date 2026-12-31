@@ -64,7 +64,7 @@ export function canSee(r: Report, role: 'guest' | 'user' | 'admin') {
   if (role === 'admin') return true
   if (s === 'rejected') return false
   if (role === 'user') return true
-  return s === 'verified' || s === 'approved'
+  return s === 'approved' // guests: only reports an admin has approved
 }
 
 // ---- sample data (fixed dates so server and client render the same) ----
