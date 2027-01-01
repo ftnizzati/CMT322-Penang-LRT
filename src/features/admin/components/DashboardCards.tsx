@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, CalendarClock, FileEdit, HardHat, Plus, Clock3, MapPin } from "lucide-react";
 
 import Skeleton from "@/components/shared/Skeleton";
-import { useSession } from "@/lib/useAppState";
+import { getAdminAnnouncements } from "@/features/announcements/server";
+import { useProjectData } from "@/features/community/useProjectData";
+import type { Announcement } from "@/types";
 
 import ComplaintAnalytics from "./ComplaintAnalytics";
 import RecentActivity from "./RecentActivity";
@@ -32,13 +34,15 @@ function greeting() {
 }
 
 export default function DashboardCards() {
-  const { ready, state } = useSession();
+  const { ready, activities } = useProjectData();
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+
+  useEffect(() => {
+    getAdminAnnouncements().then(setAnnouncements).catch(() => setAnnouncements([]));
+  }, []);
 
   const today = useMemo(() => dayStart(new Date()), []);
   const [selected, setSelected] = useState(0); // 0 = today, 1 = tomorrow ...
-
-  const announcements = state?.announcements ?? [];
-  const activities = state?.activities ?? [];
 
   const attention = useMemo(() => {
     const urgentLive = announcements.filter((a) => a.status === "Published" && a.urgent).length;

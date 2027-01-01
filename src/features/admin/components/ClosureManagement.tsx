@@ -5,16 +5,13 @@ import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 
 import { inputClass } from "@/components/shared/FormField";
-import { useSession } from "@/lib/useAppState";
+import { useProjectData } from "@/features/community/useProjectData";
 import { periodStatus } from "@/features/map/period-status";
 
 
 export default function ClosureManagement() {
 
-  const {
-    ready,
-    state
-  } = useSession();
+  const { ready, failed, zones } = useProjectData();
 
 
   const [query, setQuery] = useState("");
@@ -24,7 +21,7 @@ export default function ClosureManagement() {
 
 const closures = useMemo(() => {
   const keyword = query.trim().toLowerCase();
-  return (state?.zones ?? [])
+  return zones
     .filter((item) => item.type === "road-closure")
     .map((item) => {
       return {
@@ -48,7 +45,10 @@ const closures = useMemo(() => {
 
       return matchKeyword && matchStatus;
     });
-}, [state, query, status]);
+}, [zones, query, status]);
+
+  if (!ready) return <p>Loading road closures...</p>;
+  if (failed) return <p role="alert">Road closures could not be loaded. Please refresh the page to try again.</p>;
 
   return (
 

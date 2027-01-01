@@ -6,7 +6,8 @@ import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import FormField, { inputClass } from "@/components/shared/FormField";
-import { updateState } from "@/lib/store";
+import { saveClosureAction } from "@/features/community/manage";
+import { runSave } from "@/features/community/useProjectData";
 import { MAP_CENTER } from "@/lib/sample-data";
 
 export default function ClosureCreate() {
@@ -20,8 +21,9 @@ export default function ClosureCreate() {
   const [alternativeRoute, setAlternativeRoute] = useState("");
   const [lat, setLat] = useState("");
   const [lng, setLng] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  function handleCreate() {
+  async function handleCreate() {
     if (!name || !area || !startDate || !endDate) {
       alert("Please complete all required fields.");
       return;
@@ -46,29 +48,13 @@ export default function ClosureCreate() {
       return;
     }
 
-    const saved = updateState((state) => ({
-      ...state,
-
-      zones: [
-        ...state.zones,
-        {
-          id: crypto.randomUUID(),
-          name,
-          type: "road-closure",
-          area,
-          description,
-          startDate,
-          endDate,
-          alternativeRoute,
-          lat: latitude,
-          lng: longitude,
-          announcementIds: [],
-        },
-      ],
-    }));
-
-    if (!saved) {
-      alert("Could not save the road closure. Please try again.");
+    setSaving(true);
+    const result = await runSave(() =>
+      saveClosureAction(null, { name, area, description, startDate, endDate, alternativeRoute, lat: latitude, lng: longitude }),
+    );
+    setSaving(false);
+    if (!result.ok) {
+      alert(result.error);
       return;
     }
 
@@ -214,6 +200,7 @@ export default function ClosureCreate() {
           <button
             type="button"
             className="btn btn-primary"
+            disabled={saving}
             onClick={handleCreate}
           >
             Create Closure

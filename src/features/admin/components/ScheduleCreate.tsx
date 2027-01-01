@@ -6,11 +6,10 @@ import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import FormField, { inputClass } from "@/components/shared/FormField";
-import { useSession } from "@/lib/useAppState";
-import { updateState } from "@/lib/store";
+import { saveActivityAction } from "@/features/community/manage";
+import { runSave } from "@/features/community/useProjectData";
 
 export default function ScheduleCreate() {
-  const { ready } = useSession();
   const router = useRouter();
 
   const [title, setTitle] = useState("");
@@ -19,13 +18,10 @@ export default function ScheduleCreate() {
   const [description, setDescription] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [status, setStatus] =
-    useState<"Ongoing" | "Upcoming" | "Completed">("Upcoming");
   const [timeWindow, setTimeWindow] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  if (!ready) return null;
-
-  function handleCreate() {
+  async function handleCreate() {
     if (!title.trim() || !location.trim() || !startDate || !endDate) {
       alert("Please complete all required fields.");
       return;
@@ -36,28 +32,15 @@ export default function ScheduleCreate() {
       return;
     }
 
-    const saved = updateState((state) => ({
-      ...state,
-      activities: [
-        ...state.activities,
-        {
-          id: crypto.randomUUID(),
-          title,
-          location,
-          roads,
-          description,
-          startDate,
-          endDate,
-          status,
-          timeWindow,
-        },
-      ],
-    }));
-
-if (!saved) {
-  alert("Could not save the schedule. Please try again.");
-  return;
-}
+    setSaving(true);
+    const result = await runSave(() =>
+      saveActivityAction(null, { title, location, roads, description, startDate, endDate, timeWindow }),
+    );
+    setSaving(false);
+    if (!result.ok) {
+      alert(result.error);
+      return;
+    }
 
 sessionStorage.setItem(
   "schedule-message",
@@ -154,21 +137,6 @@ router.push("/admin/schedules");
             }
           </FormField>
 
-          <FormField id="status" label="Status">
-            {(props)=>
-              <select
-                {...props}
-                className={inputClass}
-                value={status}
-                onChange={(e)=>setStatus(e.target.value as any)}
-              >
-                <option value="Upcoming">Upcoming</option>
-                <option value="Ongoing">Ongoing</option>
-                <option value="Completed">Completed</option>
-              </select>
-            }
-          </FormField>
-
         </div>
 
         <FormField id="timeWindow" label="Time Window">
@@ -196,6 +164,7 @@ router.push("/admin/schedules");
         <button
           type="button"
           className="btn btn-primary w-fit"
+          disabled={saving}
           onClick={handleCreate}
         >
           Create Schedule

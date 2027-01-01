@@ -17,7 +17,6 @@ import PageHeader from "@/components/PageHeader";
 import Skeleton from "@/components/shared/Skeleton";
 import ProjectTimeline from "@/features/community/components/ProjectTimeline";
 import { getScheduleAction } from "@/features/community/server";
-import { useSession } from "@/lib/useAppState";
 import type { Activity, Zone } from "@/types";
 
 type Status = Activity["status"];
@@ -83,7 +82,6 @@ function timing(item: Activity, today: number) {
 }
 
 export default function Page() {
-  const { ready, state } = useSession();
   // Links from the home page arrive as /schedule?q=...
   const [query, setQuery] = useState(() =>
     typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("q") ?? ""
@@ -94,8 +92,7 @@ export default function Page() {
 
   const today = useMemo(() => startOfToday(), []);
 
-  // The schedule saved in the database, plus works added in this browser by the admin
-  // schedule pages (they are not connected to the database yet).
+  // The schedule saved in the database.
   const [saved, setSaved] = useState<{ activities: Activity[]; zones: Zone[] } | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -106,12 +103,7 @@ export default function Page() {
     return () => { cancelled = true; };
   }, []);
 
-  const localActivities = state?.activities;
-  const all = useMemo(() => {
-    if (!saved) return [];
-    const savedIds = new Set(saved.activities.map((a) => a.id));
-    return [...saved.activities, ...(localActivities ?? []).filter((a) => !savedIds.has(a.id))];
-  }, [saved, localActivities]);
+  const all = useMemo(() => saved?.activities ?? [], [saved]);
 
   const counts = useMemo(() => {
     const result: Record<Filter, number> = { All: all.length, Ongoing: 0, Upcoming: 0, Completed: 0 };
@@ -157,7 +149,7 @@ export default function Page() {
     );
   }
 
-  if (!ready || !saved) {
+  if (!saved) {
     return (
       <div className="flex flex-col gap-6">
         <Skeleton className="h-48 w-full" />

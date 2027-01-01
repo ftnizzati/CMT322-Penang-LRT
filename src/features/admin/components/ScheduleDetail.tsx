@@ -8,8 +8,8 @@ import { useRouter } from "next/navigation";
 import Skeleton from "@/components/shared/Skeleton";
 import FormField, { inputClass } from "@/components/shared/FormField";
 
-import { useSession } from "@/lib/useAppState";
-import { updateState } from "@/lib/store";
+import { deleteActivityAction, saveActivityAction } from "@/features/community/manage";
+import { runSave, useProjectData } from "@/features/community/useProjectData";
 
 
 export default function ScheduleDetail({
@@ -19,10 +19,7 @@ export default function ScheduleDetail({
 }){
 
 
-const {
- ready,
- state
-}=useSession();
+const { ready, activities } = useProjectData();
 
 
 const router = useRouter();
@@ -32,12 +29,12 @@ const router = useRouter();
 const schedule =
 useMemo(()=>{
 
-return state?.activities.find(
+return activities.find(
 (item)=>item.id===id
 );
 
 },[
-state,
+activities,
 id
 ]);
 
@@ -51,9 +48,6 @@ const [description,setDescription]=useState("");
 const [startDate,setStartDate]=useState("");
 const [endDate,setEndDate]=useState("");
 
-const [status,setStatus]=useState<
-"Ongoing"|"Upcoming"|"Completed"
->("Upcoming");
 
 
 const [timeWindow,setTimeWindow]=useState("");
@@ -73,7 +67,6 @@ setDescription(schedule.description);
 setStartDate(schedule.startDate);
 setEndDate(schedule.endDate);
 
-setStatus(schedule.status);
 
 setTimeWindow(schedule.timeWindow);
 
@@ -103,33 +96,13 @@ Schedule not found.
 
 }
 
-function handleSave() {
+async function handleSave() {
 
-  const updated = updateState((state) => ({
-    ...state,
-
-    activities: state.activities.map((item) =>
-      item.id === id
-        ? {
-            ...item,
-            title,
-            location,
-            roads,
-            description,
-            startDate,
-            endDate,
-            status,
-            timeWindow,
-          }
-        : item
-    ),
-  }));
-
-
-  if (!updated) {
-    window.alert(
-      "Failed to update schedule."
-    );
+  const result = await runSave(() =>
+    saveActivityAction(id, { title, location, roads, description, startDate, endDate, timeWindow }),
+  );
+  if (!result.ok) {
+    window.alert(result.error);
     return;
   }
 
@@ -140,7 +113,7 @@ function handleSave() {
 
 }
 
-function handleDelete() {
+async function handleDelete() {
 
   const confirmDelete =
     window.confirm(
@@ -153,17 +126,9 @@ function handleDelete() {
   }
 
 
-  const deleted = updateState((state) => ({
-    ...state,
-
-    activities: state.activities.filter(
-      (item) => item.id !== id
-    ),
-  }));
-
-
-  if (!deleted) {
-    alert("Failed to delete schedule.");
+  const result = await runSave(() => deleteActivityAction(id));
+  if (!result.ok) {
+    window.alert(result.error);
     return;
   }
 
@@ -349,44 +314,6 @@ e=>setEndDate(e.target.value)
 
 
 
-<FormField
-id="status"
-label="Status"
->
-
-{(props)=>(
-
-<select
-{...props}
-className={inputClass}
-value={status}
-onChange={
-e=>setStatus(
-e.target.value as any
-)
-}
->
-
-<option value="Upcoming">
-Upcoming
-</option>
-
-
-<option value="Ongoing">
-Ongoing
-</option>
-
-
-<option value="Completed">
-Completed
-</option>
-
-
-</select>
-
-)}
-
-</FormField>
 
 
 

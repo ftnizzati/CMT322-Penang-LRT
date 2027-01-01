@@ -10,8 +10,8 @@ import FormField, {
   inputClass,
 } from "@/components/shared/FormField";
 
-import { useSession } from "@/lib/useAppState";
-import { updateState } from "@/lib/store";
+import { deleteClosureAction, saveClosureAction } from "@/features/community/manage";
+import { runSave, useProjectData } from "@/features/community/useProjectData";
 
 
 export default function ClosureDetail({
@@ -20,10 +20,7 @@ export default function ClosureDetail({
   id: string;
 }) {
 
-  const {
-    ready,
-    state,
-  } = useSession();
+  const { ready, zones } = useProjectData();
 
 
   const router = useRouter();
@@ -32,12 +29,12 @@ export default function ClosureDetail({
 
   const closure = useMemo(() => {
 
-    return state?.zones.find(
-      (item) => item.id === id
+    return zones.find(
+      (item) => item.id === id && item.type === "road-closure"
     );
 
   }, [
-    state,
+    zones,
     id
   ]);
 
@@ -124,59 +121,24 @@ export default function ClosureDetail({
 
 
 
-  function handleSave() {
+  async function handleSave() {
 
 
-    const updated =
-      updateState((state) => ({
-
-        ...state,
-
-        zones:
-          state.zones.map((item) =>
-
-            item.id === id
-
-              ?
-
-              {
-                ...item,
-
-                name,
-                area,
-                description,
-
-                startDate,
-                endDate,
-
-                alternativeRoute,
-
-                lat:
-                  Number(lat),
-
-                lng:
-                  Number(lng),
-
-              }
-
-              :
-
-              item
-
-          ),
-
-      }));
-
-
-
-    if (!updated) {
-
-      alert(
-        "Failed to update closure."
-      );
-
+    if (!lat.trim() || !lng.trim()) {
+      alert("Enter a valid latitude and longitude.");
       return;
+    }
 
+    const result = await runSave(() =>
+      saveClosureAction(id, {
+        name, area, description, startDate, endDate, alternativeRoute,
+        lat: Number(lat),
+        lng: Number(lng),
+      }),
+    );
+    if (!result.ok) {
+      alert(result.error);
+      return;
     }
 
 
@@ -196,7 +158,7 @@ export default function ClosureDetail({
 
 
 
-  function handleDelete() {
+  async function handleDelete() {
 
 
     const confirmDelete =
@@ -211,29 +173,10 @@ export default function ClosureDetail({
 
 
 
-    const deleted =
-      updateState((state) => ({
-
-        ...state,
-
-        zones:
-          state.zones.filter(
-            (item) =>
-              item.id !== id
-          ),
-
-      }));
-
-
-
-    if (!deleted) {
-
-      alert(
-        "Failed to delete closure."
-      );
-
+    const result = await runSave(() => deleteClosureAction(id));
+    if (!result.ok) {
+      alert(result.error);
       return;
-
     }
 
 

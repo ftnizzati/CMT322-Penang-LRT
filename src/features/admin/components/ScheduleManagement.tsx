@@ -20,7 +20,7 @@ import {
 
 import Skeleton from "@/components/shared/Skeleton";
 import ProjectTimeline from "@/features/community/components/ProjectTimeline";
-import { useSession } from "@/lib/useAppState";
+import { useProjectData } from "@/features/community/useProjectData";
 import type { Activity } from "@/types";
 
 type Status = Activity["status"];
@@ -73,14 +73,13 @@ function timing(item: Activity, today: number) {
 }
 
 export default function ScheduleManagement() {
-  const { ready, state } = useSession();
+  const { ready, failed, activities: all, zones } = useProjectData();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
   const [view, setView] = useState<View>("list");
   const [openId, setOpenId] = useState<string | null>(null);
 
   const today = useMemo(() => startOfToday(), []);
-  const all = useMemo(() => state?.activities ?? [], [state?.activities]);
 
   const counts = useMemo(() => {
     const result: Record<Filter, number> = { All: all.length, Ongoing: 0, Upcoming: 0, Completed: 0 };
@@ -112,7 +111,7 @@ export default function ScheduleManagement() {
       .map((part) => part.trim().toLowerCase())
       .filter(Boolean);
 
-    return (state?.zones ?? []).filter((zone) => {
+    return zones.filter((zone) => {
       const name = zone.name.toLowerCase();
       return parts.some((part) => name.includes(part) || part.includes(name));
     });
@@ -127,6 +126,10 @@ export default function ScheduleManagement() {
         <Skeleton className="h-40 w-full" />
       </div>
     );
+  }
+
+  if (failed) {
+    return <p role="alert">The schedule could not be loaded. Please refresh the page to try again.</p>;
   }
 
   const clearAll = () => {
