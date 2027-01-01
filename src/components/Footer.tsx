@@ -91,7 +91,7 @@ export default function Footer() {
         {/* Bottom Footer */}
         <div className="mt-8 border-t border-border pt-4">
           <p className="text-center text-[11px] text-muted-foreground md:text-center">
-            © {new Date().getFullYear()} Mutiara Line Community Portal.
+            © 2027 Mutiara Line Community Portal.
             {" "}A community information platform.
           </p>
         </div>
