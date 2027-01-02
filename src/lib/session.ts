@@ -8,10 +8,8 @@ export const LOGIN_HREF = '/login'
 
 export const GUEST: SessionUser = { id: 'guest', name: 'Guest', role: 'guest' }
 
-// Roles from your login system that count as "admin" on the map
-// (they can approve or reject community reports).
-const ADMIN_ROLES = ['admin', 'staff']
-
+// On the map, "admin" means a reviewer: both staff and admin accounts can approve or reject reports.
+// Same rule as canReviewReports in features/map/serverData.ts.
 export function useSession(): SessionUser {
   const { currentUser } = useAuth()
   const u = currentUser as { id?: string; name?: string; email?: string; role?: string } | null | undefined
@@ -19,13 +17,10 @@ export function useSession(): SessionUser {
   const loggedIn = !!u
   const id = u?.id ?? u?.email ?? 'user'
   const name = u?.name ?? 'User'
-  const rawRole = u?.role?.toLowerCase() ?? ''
+  const isReviewer = u?.role === 'admin' || u?.role === 'staff'
 
   return useMemo<SessionUser>(
-    () =>
-      loggedIn
-        ? { id, name, role: ADMIN_ROLES.includes(rawRole) ? 'admin' : 'user' }
-        : GUEST,
-    [loggedIn, id, name, rawRole],
+    () => (loggedIn ? { id, name, role: isReviewer ? 'admin' : 'user' } : GUEST),
+    [loggedIn, id, name, isReviewer],
   )
 }

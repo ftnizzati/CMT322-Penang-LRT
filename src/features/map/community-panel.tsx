@@ -36,9 +36,9 @@ export function CommunityPanel({
   const list = useMemo(
     () =>
       all
-        .filter((r) => canSee(r, session.role))
+        .filter((r) => canSee(r, session.role, session.id))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [all, session.role],
+    [all, session.role, session.id],
   )
 
   function closeForm() {
@@ -56,7 +56,7 @@ export function CommunityPanel({
             <span className="ml-2 text-xs font-normal text-muted-foreground">{list.length}</span>
           </h2>
           <p className="text-xs text-muted-foreground">
-            Reported by commuters and checked by community votes. Only remarks marked "Official" come from an admin.
+            Reported by commuters and verified through community votes. Guests see only reports that staff have approved.
           </p>
         </div>
         {session.role !== 'guest' && !formOpen && (
@@ -68,7 +68,7 @@ export function CommunityPanel({
       </div>
 
       {session.role === 'guest' && (
-        <LoginPrompt message="You can read verified community reports as a guest. Log in or create an account to report a closure and vote on reports." />
+        <LoginPrompt message="As a guest you can read community reports that an admin has approved. Log in or create an account to report a closure and vote on reports." />
       )}
 
       <div className={cn('grid gap-4', formOpen && 'lg:grid-cols-[24rem_1fr]')}>
@@ -99,10 +99,10 @@ export function CommunityPanel({
                 key={r.id}
                 id={`report-${r.id}`}
                 className={cn(
-                    'scroll-mt-24 rounded-xl border border-border bg-card p-4 shadow-xs',
-                    selectedId === r.id && 'border-primary ring-1 ring-primary/40',
+                  'scroll-mt-24 rounded-xl border border-border bg-card p-4 shadow-xs',
+                  selectedId === r.id && 'border-primary ring-1 ring-primary/40',
                 )}
-                >
+              >
                 <ReportCard report={r} onShow={() => onSelect(r.id)} />
               </li>
             ))}
