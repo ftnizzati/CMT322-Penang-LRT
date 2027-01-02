@@ -183,8 +183,8 @@ export function MapExplorer({ staffMode = false }: { staffMode?: boolean } = {})
 
   // reports this person is allowed to see (guest: verified/approved only), respecting the type chips
   const visibleReports = useMemo(
-    () => allReports.filter((r) => canSee(r, session.role)).filter((r) => visible[r.type]),
-    [allReports, session.role, visible],
+    () => allReports.filter((r) => canSee(r, session.role, session.id)).filter((r) => visible[r.type]),
+    [allReports, session.role, session.id, visible],
   )
   const mapReports = useMemo(() => (showCommunity ? visibleReports : []), [showCommunity, visibleReports])
 

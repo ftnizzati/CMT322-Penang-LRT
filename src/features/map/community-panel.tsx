@@ -36,9 +36,9 @@ export function CommunityPanel({
   const list = useMemo(
     () =>
       all
-        .filter((r) => canSee(r, session.role))
+        .filter((r) => canSee(r, session.role, session.id))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [all, session.role],
+    [all, session.role, session.id],
   )
 
   function closeForm() {
@@ -56,8 +56,7 @@ export function CommunityPanel({
             <span className="ml-2 text-xs font-normal text-muted-foreground">{list.length}</span>
           </h2>
           <p className="text-xs text-muted-foreground">
-            Reported by commuters and verified through community votes. Guests see only reports that an admin has
-            approved.
+            Reported by commuters and verified through community votes. Guests see only reports that staff have approved.
           </p>
         </div>
         {session.role !== 'guest' && !formOpen && (
